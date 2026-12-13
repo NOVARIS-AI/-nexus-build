@@ -6,12 +6,13 @@ import TwoDStudio from "./components/TwoDStudio";
 import GameplayStudio from "./components/GameplayStudio";
 import CoreFoundationStudio from "./components/CoreFoundationStudio";
 import NPCLibrary from "./components/NPCLibrary";
+import StoreStudio, { type IncomingScene } from "./components/StoreStudio";
 import PopulationLibrary from "./components/PopulationLibrary";
 import PageErrorBoundary from "./components/PageErrorBoundary";
 import type { Project } from "./api";
 import type { PopulationNpc } from "./lib/npcPopulation";
 
-type Page = "home" | "director" | "projects" | "world" | "npcs" | "library" | "gameplay" | "tools" | "2d";
+type Page = "home" | "director" | "projects" | "world" | "npcs" | "library" | "store" | "gameplay" | "tools" | "2d";
 
 const navigation: { id: Page; label: string; icon: string; group: string }[] = [
   { id: "home", label: "Overview", icon: "⌂", group: "WORKSPACE" },
@@ -20,6 +21,7 @@ const navigation: { id: Page; label: string; icon: string; group: string }[] = [
   { id: "world", label: "World Editor", icon: "◇", group: "CREATE" },
   { id: "npcs", label: "Character Studio", icon: "♙", group: "CREATE" },
   { id: "library", label: "Character Library", icon: "▤", group: "CREATE" },
+  { id: "store", label: "Store & AI Composer", icon: "◈", group: "CREATE" },
   { id: "gameplay", label: "Gameplay", icon: "▶", group: "CREATE" },
   { id: "tools", label: "Toolchain", icon: "⌘", group: "CREATE" },
   { id: "2d", label: "2D Studio", icon: "▧", group: "CREATE" },
@@ -32,6 +34,7 @@ const pageMeta: Record<Page, { title: string; subtitle: string; eyebrow: string 
   world: { title: "World Editor", subtitle: "Build your environment, place objects and shape the world in 3D.", eyebrow: "SCENE DESIGN" },
   npcs: { title: "Character Studio", subtitle: "Create and customise original humanoid, animal, creature, robot and fantasy character designs.", eyebrow: "UNIVERSAL CHARACTER WORKSHOP" },
   library: { title: "Character Library", subtitle: "Explore an expandable library of character families, species, templates and hybrid visual styles.", eyebrow: "EXPANDABLE CHARACTER DATABASE" },
+  store: { title: "Store & AI Composer", subtitle: "Browse everything a game needs, edit it, or describe a game and let the AI build it from the store.", eyebrow: "ASSETS, AI AND PLAY" },
   gameplay: { title: "Gameplay Lab", subtitle: "Playtest your world, tune missions and manage resident behaviour.", eyebrow: "RUNTIME & SIMULATION" },
   tools: { title: "Production Toolchain", subtitle: "Manage assets, scripts, visual logic and connected creator tools.", eyebrow: "CREATOR UTILITIES" },
   "2d": { title: "2D Game Studio", subtitle: "Design a 2D scene, arrange game objects and test a simple playable prototype.", eyebrow: "2D GAME CREATION" },
@@ -49,6 +52,7 @@ export default function App() {
   const [built, setBuilt] = useState(false);
   const [currentProject, setCurrentProject] = useState<Project | null>(null);
   const [selectedNpc, setSelectedNpc] = useState<PopulationNpc | null>(null);
+  const [incoming, setIncoming] = useState<IncomingScene | null>(null);
   const build = () => { if (prompt.trim()) setBuilt(true); };
   const meta = pageMeta[page];
 
@@ -65,7 +69,8 @@ export default function App() {
     }
     if (page === "director") return <CoreFoundationStudio onProjectCreated={setCurrentProject}/>;
     if (page === "projects") return <ProjectManager prompt={prompt} onLoadPrompt={value => { setPrompt(value); setPage("director"); }} onSelectProject={setCurrentProject}/>;
-    if (page === "world") return <SceneEditor project={currentProject} onProjectUpdated={setCurrentProject}/>;
+    if (page === "world") return <SceneEditor project={currentProject} onProjectUpdated={setCurrentProject} incoming={incoming}/>;
+    if (page === "store") return <StoreStudio onOpenInEditor={scene => { setIncoming(scene); setPage("world"); }}/>;
     if (page === "npcs") return <NPCLibrary selectedNpc={selectedNpc} onBack={() => setPage("library")}/>;
     if (page === "library") return <PopulationLibrary onPreview={npc => { setSelectedNpc(npc); setPage("npcs"); }}/>;
     if (page === "gameplay") return <GameplayStudio project={currentProject} onProjectUpdated={setCurrentProject}/>;

@@ -1,12 +1,14 @@
 // Godot 4 exporter: Nexus Scene Document -> a Godot project folder.
 //
 // Output opens in Godot 4.3+ and plays immediately: static world, a walkable
-// player (WASD + Space) and a follow camera. Collision shapes are boxes sized
-// to each entity's bounds; non-box shapes are approximated.
+// player (WASD + Space), a follow camera, and the behaviours from the store
+// (wandering NPCs, collectibles, a goal) with a small HUD. Collision shapes are
+// boxes sized to each entity's bounds; non-box shapes are approximated.
 
-import { BASE_GEOMETRY, validateSceneDocument, type NexusEntity, type NexusSceneDocument, type Vec3 } from "./sceneDocument.ts";
+import { BASE_GEOMETRY, collectGroups, collisionBox, validateSceneDocument, type GroupInfo, type NexusEntity, type NexusSceneDocument, type Vec3 } from "./sceneDocument.ts";
+import { eulerXYZ, mul3, type Mat3 } from "./math.ts";
 
-type Mat3 = [number, number, number, number, number, number, number, number, number]; // row-major
+export { eulerXYZ };
 
 const num = (n: number): string => {
   const v = Number(n.toFixed(5));
@@ -17,13 +19,6 @@ const vec3 = (v: Vec3): string => "Vector3(" + v.map(num).join(", ") + ")";
 function color(hex: string): string {
   const c = (i: number) => num(parseInt(hex.slice(i, i + 2), 16) / 255);
   return "Color(" + c(1) + ", " + c(3) + ", " + c(5) + ", 1)";
-}
-
-// Same matrix Three.js builds for Euler order "XYZ" (R = Rx * Ry * Rz).
-export function eulerXYZ([x, y, z]: Vec3): Mat3 {
-  const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
-  const ae = a * e, af = a * f, be = b * e, bf = b * f;
-  return [c * e, -c * f, d, af + be * d, ae - bf * d, -b * c, bf - ae * d, be + af * d, a * c];
 }
 
 function transform(m: Mat3, origin: Vec3): string {
@@ -63,8 +58,9 @@ class SceneWriter {
     this.ids.set(key, id);
     return id;
   }
-  node(name: string, type: string, parent: string | null, props: string[] = []) {
-    const head = parent === null ? '[node name="' + name + '" type="' + type + '"]' : '[node name="' + name + '" type="' + type + '" parent="' + parent + '"]';
+  node(name: string, type: string, parent: string | null, props: string[] = [], groups: string[] = []) {
+    const g = groups.length ? " groups=[" + groups.map((x) => '"' + x + '"').join(", ") + "]" : "";
+    const head = parent === null ? '[node name="' + name + '" type="' + type + '"]' : '[node name="' + name + '" type="' + type + '" parent="' + parent + '"' + g + "]";
     this.nodes.push([head, ...props].join("\n"));
   }
   toString(): string {
@@ -81,81 +77,67 @@ const safeName = (raw: string, taken: Set<string>): string => {
   return name;
 };
 
-function collisionSize(e: NexusEntity): Vec3 {
+// Mesh resource + the linear part of the mesh node's transform for an entity.
+function meshFor(w: SceneWriter, e: NexusEntity): { mesh: string; material: string; linear: Mat3 | null } {
   const [sx, sy, sz] = e.transform.scale;
-  switch (e.shape) {
-    case "box": return [sx, sy, sz];
-    case "sphere": return [1.3 * sx, 1.3 * sy, 1.3 * sz];
-    case "cylinder": return [1.1 * sx, 1.2 * sy, 1.1 * sz];
-    case "cone": return [1.4 * sx, 1.4 * sy, 1.4 * sz];
-    case "torus": return [1.46 * sx, 1.46 * sy, 0.36 * sz];
-    case "plane": return [1.5 * sx, 1.5 * sy, 0.02];
-  }
-}
-
-function addEntity(w: SceneWriter, e: NexusEntity, name: string) {
-  const [sx, sy, sz] = e.transform.scale;
-  const rot = eulerXYZ(e.transform.rotation);
   const material = w.sub("mat:" + e.material.color + (e.shape === "plane" ? ":2s" : ""), "StandardMaterial3D", [
     "albedo_color = " + color(e.material.color),
     "roughness = 0.8",
     ...(e.shape === "plane" ? ["cull_mode = 2"] : []),
   ]);
-
-  let mesh: string;
-  let meshTransform: string | null = null;
   switch (e.shape) {
     case "box":
-      mesh = w.sub("box:" + [sx, sy, sz].join(","), "BoxMesh", ["size = " + vec3([sx, sy, sz])]);
-      break;
+      // Box size is baked into the mesh so the body never needs a non-uniform scale.
+      return { mesh: w.sub("box:" + [sx, sy, sz].join(","), "BoxMesh", ["size = " + vec3([sx, sy, sz])]), material, linear: null };
     case "sphere": {
       const r = BASE_GEOMETRY.sphere.radius;
-      mesh = w.sub("sphere", "SphereMesh", ["radius = " + num(r), "height = " + num(r * 2)]);
-      meshTransform = transform(diag([sx, sy, sz]), [0, 0, 0]);
-      break;
+      return { mesh: w.sub("sphere", "SphereMesh", ["radius = " + num(r), "height = " + num(r * 2)]), material, linear: diag([sx, sy, sz]) };
     }
     case "cylinder": {
       const g = BASE_GEOMETRY.cylinder;
-      mesh = w.sub("cyl", "CylinderMesh", ["top_radius = " + num(g.radius), "bottom_radius = " + num(g.radius), "height = " + num(g.height)]);
-      meshTransform = transform(diag([sx, sy, sz]), [0, 0, 0]);
-      break;
+      return { mesh: w.sub("cyl", "CylinderMesh", ["top_radius = " + num(g.radius), "bottom_radius = " + num(g.radius), "height = " + num(g.height)]), material, linear: diag([sx, sy, sz]) };
     }
     case "cone": {
       const g = BASE_GEOMETRY.cone;
-      mesh = w.sub("cone", "CylinderMesh", ["top_radius = 0.0", "bottom_radius = " + num(g.radius), "height = " + num(g.height)]);
-      meshTransform = transform(diag([sx, sy, sz]), [0, 0, 0]);
-      break;
+      return { mesh: w.sub("cone", "CylinderMesh", ["top_radius = 0.0", "bottom_radius = " + num(g.radius), "height = " + num(g.height)]), material, linear: diag([sx, sy, sz]) };
     }
     case "torus": {
       const g = BASE_GEOMETRY.torus;
-      mesh = w.sub("torus", "TorusMesh", ["inner_radius = " + num(g.ringRadius - g.tubeRadius), "outer_radius = " + num(g.ringRadius + g.tubeRadius)]);
       // Godot tori lie flat (axis Y); Three.js tori face +Z. Rotate 90 degrees about X, then scale.
-      meshTransform = transform([sx, 0, 0, 0, 0, -sy, 0, sz, 0], [0, 0, 0]);
-      break;
+      return {
+        mesh: w.sub("torus", "TorusMesh", ["inner_radius = " + num(g.ringRadius - g.tubeRadius), "outer_radius = " + num(g.ringRadius + g.tubeRadius)]),
+        material, linear: [sx, 0, 0, 0, 0, -sy, 0, sz, 0],
+      };
     }
     case "plane": {
       const [pw, ph] = BASE_GEOMETRY.plane.size;
-      mesh = w.sub("quad", "QuadMesh", ["size = Vector2(" + num(pw) + ", " + num(ph) + ")"]);
-      meshTransform = transform(diag([sx, sy, sz]), [0, 0, 0]);
-      break;
+      return { mesh: w.sub("quad", "QuadMesh", ["size = Vector2(" + num(pw) + ", " + num(ph) + ")"]), material, linear: diag([sx, sy, sz]) };
     }
   }
-  const meshProps = ["mesh = SubResource(\"" + mesh + "\")", "surface_material_override/0 = SubResource(\"" + material + "\")"];
-  if (meshTransform) meshProps.unshift("transform = " + meshTransform);
-
-  const pose = "transform = " + transform(rot, e.transform.position);
-  if (e.physics.body === "none") {
-    w.node(name, "MeshInstance3D", ".", [pose, ...meshProps]);
-    return;
-  }
-  w.node(name, "StaticBody3D", ".", [pose]);
-  w.node("Mesh", "MeshInstance3D", name, meshProps);
-  const size = collisionSize(e);
-  const shape = w.sub("shape:" + size.map(num).join(","), "BoxShape3D", ["size = " + vec3(size)]);
-  w.node("Collision", "CollisionShape3D", name, ["shape = SubResource(\"" + shape + "\")"]);
 }
 
-const PLAYER_SCRIPT = `extends CharacterBody3D
+const meshProps = (m: { mesh: string; material: string }) => ['mesh = SubResource("' + m.mesh + '")', 'surface_material_override/0 = SubResource("' + m.material + '")'];
+
+// Solid, collidable entity (static body + mesh + box collision).
+function addSolid(w: SceneWriter, e: NexusEntity, name: string) {
+  const m = meshFor(w, e);
+  w.node(name, "StaticBody3D", ".", ["transform = " + transform(eulerXYZ(e.transform.rotation), e.transform.position)]);
+  w.node("Mesh", "MeshInstance3D", name, [...(m.linear ? ["transform = " + transform(m.linear, [0, 0, 0])] : []), ...meshProps(m)]);
+  const size = collisionBox(e);
+  const shape = w.sub("shape:" + size.map(num).join(","), "BoxShape3D", ["size = " + vec3(size)]);
+  w.node("Collision", "CollisionShape3D", name, ['shape = SubResource("' + shape + '")']);
+}
+
+// Visual-only entity placed relative to `origin` under `parent`.
+function addVisual(w: SceneWriter, e: NexusEntity, name: string, parent: string, origin: Vec3) {
+  const m = meshFor(w, e);
+  const rot = eulerXYZ(e.transform.rotation);
+  const p = e.transform.position;
+  w.node(name, "MeshInstance3D", parent, ["transform = " + transform(m.linear ? mul3(rot, m.linear) : rot, [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]]), ...meshProps(m)]);
+}
+
+const SCRIPTS: Record<string, string> = {
+  "player.gd": `extends CharacterBody3D
 # Generated by Nexus Build. Edit freely: this file is yours once exported.
 
 const SPEED := 6.0
@@ -183,14 +165,116 @@ func _physics_process(delta: float) -> void:
 	velocity.x = dir.x * SPEED
 	velocity.z = dir.z * SPEED
 	move_and_slide()
-`;
+`,
+  "wander.gd": `extends Node3D
+# Strolls around its starting spot. Generated by Nexus Build.
+
+const SPEED := 1.2
+const RADIUS := 4.0
+
+var home: Vector3
+var target: Vector3
+var wait := 0.0
+
+func _ready() -> void:
+	home = position
+	target = position
+	randomize()
+
+func _process(delta: float) -> void:
+	if wait > 0.0:
+		wait -= delta
+		return
+	var to_target := target - position
+	to_target.y = 0.0
+	if to_target.length() < 0.1:
+		wait = randf_range(0.5, 2.5)
+		var angle := randf() * TAU
+		target = home + Vector3(cos(angle), 0.0, sin(angle)) * randf_range(0.5, RADIUS)
+		return
+	var step := to_target.normalized() * SPEED * delta
+	position += step
+	rotation.y = atan2(step.x, step.z)
+`,
+  "collectible.gd": `extends Area3D
+# Picked up when the player touches it. Generated by Nexus Build.
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.name == "Player":
+		queue_free()
+`,
+  "goal.gd": `extends Area3D
+# Win by touching this once every collectible is picked up. Generated by Nexus Build.
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.name != "Player":
+		return
+	var left := get_tree().get_nodes_in_group("collectible").size()
+	if left == 0:
+		get_tree().call_group("hud", "show_message", "You win!", 99999.0)
+	else:
+		get_tree().call_group("hud", "show_message", "Collect everything first (%d left)" % left, 3.0)
+`,
+  "hud.gd": `extends Label
+# Collected counter and messages. Generated by Nexus Build.
+
+var total := -1
+var message := ""
+var message_time := 0.0
+
+func _ready() -> void:
+	add_to_group("hud")
+
+func show_message(text_value: String, seconds: float = 3.0) -> void:
+	message = text_value
+	message_time = seconds
+
+func _process(delta: float) -> void:
+	var left := get_tree().get_nodes_in_group("collectible").size()
+	if total < 0:
+		total = left
+	var line := ""
+	if total > 0:
+		line = "Collected %d / %d" % [total - left, total]
+	if message_time > 0.0:
+		message_time -= delta
+		line += "\\n" + message
+	text = line
+`,
+};
 
 const AMBIENT = { day: "#b9d7ff", sunset: "#f1a77c", night: "#526d9a" } as const;
 const SUN = { day: ["#ffd5a1", 1.2, 0.7], sunset: ["#ff9b62", 1.0, 0.6], night: ["#8aa8df", 0.25, 0.35] } as const;
 
+function plan(doc: NexusSceneDocument): { groups: GroupInfo[]; loose: NexusEntity[]; behaviored: GroupInfo[] } {
+  const groups = collectGroups(doc.entities);
+  const behaviored = groups.filter((g) => g.behavior);
+  const grouped = new Set(behaviored.flatMap((g) => g.members.map((m) => m.id)));
+  return { groups, behaviored, loose: doc.entities.filter((e) => !grouped.has(e.id)) };
+}
+
+export function usedScripts(doc: NexusSceneDocument): string[] {
+  const { behaviored } = plan(doc);
+  const used = new Set(["player.gd"]);
+  for (const g of behaviored) {
+    if (g.behavior === "wander") used.add("wander.gd");
+    else { used.add(g.behavior === "goal" ? "goal.gd" : "collectible.gd"); used.add("hud.gd"); }
+  }
+  return [...used];
+}
+
 export function buildGodotScene(doc: NexusSceneDocument): string {
   const w = new SceneWriter();
-  const script = w.extScript("res://player.gd");
+  const used = usedScripts(doc);
+  const script: Record<string, string> = {};
+  for (const s of used) script[s] = w.extScript("res://" + s);
+  const { behaviored, loose } = plan(doc);
   w.node("Main", "Node3D", null);
 
   const light = SUN[doc.environment.lighting];
@@ -201,7 +285,7 @@ export function buildGodotScene(doc: NexusSceneDocument): string {
     "ambient_light_color = " + color(AMBIENT[doc.environment.lighting]),
     "ambient_light_energy = " + num(light[2]),
   ]);
-  w.node("WorldEnvironment", "WorldEnvironment", ".", ["environment = SubResource(\"" + env + "\")"]);
+  w.node("WorldEnvironment", "WorldEnvironment", ".", ['environment = SubResource("' + env + '")']);
   w.node("Sun", "DirectionalLight3D", ".", [
     "transform = " + transform(lookDown([7, 12, 5]), [0, 12, 0]),
     "light_color = " + color(light[0]),
@@ -209,19 +293,42 @@ export function buildGodotScene(doc: NexusSceneDocument): string {
     "shadow_enabled = true",
   ]);
 
-  const taken = new Set<string>(["WorldEnvironment", "Sun", "Player", "Main"]);
-  for (const e of doc.entities) addEntity(w, e, safeName(e.name, taken));
+  const taken = new Set<string>(["WorldEnvironment", "Sun", "Player", "Main", "HUD"]);
+  for (const e of loose) addSolid(w, e, safeName(e.name, taken));
+
+  for (const g of behaviored) {
+    const groupName = safeName(g.members[0].name.replace(/\s+\d+$/, "") || "Group", taken);
+    const inner = new Set<string>();
+    if (g.behavior === "wander") {
+      w.node(groupName, "Node3D", ".", ["transform = " + transform(IDENTITY, g.anchor), 'script = ExtResource("' + script["wander.gd"] + '")']);
+    } else {
+      const kind = g.behavior === "goal" ? "goal" : "collectible";
+      w.node(groupName, "Area3D", ".", ["transform = " + transform(IDENTITY, g.anchor), 'script = ExtResource("' + script[kind + ".gd"] + '")'], kind === "collectible" ? ["collectible"] : ["goal"]);
+      const b = g.bounds;
+      const size: Vec3 = [b.max[0] - b.min[0] + 0.6, b.max[1] - b.min[1] + 0.6, b.max[2] - b.min[2] + 0.6];
+      const center: Vec3 = [(b.min[0] + b.max[0]) / 2 - g.anchor[0], (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2 - g.anchor[2]];
+      const shape = w.sub("trigger:" + size.map(num).join(","), "BoxShape3D", ["size = " + vec3(size)]);
+      w.node("Trigger", "CollisionShape3D", groupName, ["transform = " + transform(IDENTITY, center), 'shape = SubResource("' + shape + '")']);
+      inner.add("Trigger");
+    }
+    for (const e of g.members) addVisual(w, e, safeName(e.name, inner), groupName, g.anchor);
+  }
 
   const capsuleShape = w.sub("player-shape", "CapsuleShape3D", ["radius = 0.4", "height = 1.8"]);
   const capsuleMesh = w.sub("player-mesh", "CapsuleMesh", ["radius = 0.4", "height = 1.8"]);
   const playerMat = w.sub("mat:player", "StandardMaterial3D", ["albedo_color = " + color("#47d7c5")]);
   const spawn: Vec3 = [doc.spawn[0], doc.spawn[1] + 1, doc.spawn[2]];
-  w.node("Player", "CharacterBody3D", ".", ["transform = " + transform(IDENTITY, spawn), "script = ExtResource(\"" + script + "\")"]);
-  w.node("Collision", "CollisionShape3D", "Player", ["shape = SubResource(\"" + capsuleShape + "\")"]);
-  w.node("Body", "MeshInstance3D", "Player", ["mesh = SubResource(\"" + capsuleMesh + "\")", "surface_material_override/0 = SubResource(\"" + playerMat + "\")"]);
+  w.node("Player", "CharacterBody3D", ".", ["transform = " + transform(IDENTITY, spawn), 'script = ExtResource("' + script["player.gd"] + '")']);
+  w.node("Collision", "CollisionShape3D", "Player", ['shape = SubResource("' + capsuleShape + '")']);
+  w.node("Body", "MeshInstance3D", "Player", ['mesh = SubResource("' + capsuleMesh + '")', 'surface_material_override/0 = SubResource("' + playerMat + '")']);
   const pitch = -0.35;
   const cam: Mat3 = [1, 0, 0, 0, Math.cos(pitch), -Math.sin(pitch), 0, Math.sin(pitch), Math.cos(pitch)];
   w.node("Camera3D", "Camera3D", "Player", ["transform = " + transform(cam, [0, 3.2, 6]), "current = true"]);
+
+  if (script["hud.gd"]) {
+    w.node("HUD", "CanvasLayer", ".");
+    w.node("Label", "Label", "HUD", ["offset_left = 16.0", "offset_top = 12.0", "theme_override_font_sizes/font_size = 28", 'script = ExtResource("' + script["hud.gd"] + '")']);
+  }
   return w.toString();
 }
 
@@ -231,6 +338,8 @@ export function exportGodotProject(doc: NexusSceneDocument): Record<string, stri
   const problems = validateSceneDocument(doc);
   if (problems.length) throw new Error("Cannot export: " + problems.join(" "));
   const title = escapeCfg(doc.title);
+  const scripts: Record<string, string> = {};
+  for (const s of usedScripts(doc)) scripts[s] = SCRIPTS[s];
   return {
     "project.godot": [
       "; Engine configuration file. Generated by Nexus Build.",
@@ -247,7 +356,7 @@ export function exportGodotProject(doc: NexusSceneDocument): Record<string, stri
       "",
     ].join("\n"),
     "main.tscn": buildGodotScene(doc),
-    "player.gd": PLAYER_SCRIPT,
+    ...scripts,
     "nexus-scene.json": JSON.stringify(doc, null, 2) + "\n",
     ".gitignore": ".godot/\n*.translation\n",
     "README.md": [
@@ -256,11 +365,12 @@ export function exportGodotProject(doc: NexusSceneDocument): Record<string, stri
       "Exported from Nexus Build as a Godot 4.3+ project.",
       "",
       "1. Open Godot 4.3 or newer, choose Import, and select `project.godot`.",
-      "2. Press F5 to play. Move with WASD or the arrow keys, jump with Space.",
+      "2. Press F5 to play. Move with WASD or the arrows, jump with Space.",
       "3. To publish to the web or mobile, use Project > Export in Godot.",
       "",
       "`nexus-scene.json` is the engine-neutral scene this project was built from.",
       "Collision shapes are boxes sized to each object; round shapes are approximated.",
+      "Wandering characters are visual only (they do not block the player).",
       "",
     ].join("\n"),
   };
