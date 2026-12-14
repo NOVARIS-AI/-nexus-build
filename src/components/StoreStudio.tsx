@@ -10,7 +10,7 @@ import { loadUserItems, saveUserItems, upsertUserItems } from "../lib/store/user
 import type { SceneObject, WorldPlan } from "../lib/worldGeneration";
 
 export type IncomingScene = { id: number; mode: "replace" | "append"; title: string; objects: SceneObject[]; plan?: WorldPlan | null };
-type Props = { onOpenInEditor: (scene: IncomingScene) => void };
+type Props = { onOpenInEditor: (scene: IncomingScene) => void; seed?: { id: number; prompt: string } | null };
 
 const PAGE = 24;
 const EXAMPLES = [
@@ -25,7 +25,7 @@ function Thumb({ item }: { item: StoreItem }) {
   return src ? <img className="store-thumb" src={src} alt="" width={176} height={132}/> : <div className="store-thumb store-thumb-empty">{item.parts.length} shapes</div>;
 }
 
-export default function StoreStudio({ onOpenInEditor }: Props) {
+export default function StoreStudio({ onOpenInEditor, seed }: Props) {
   const starter = useMemo(() => starterLibrary(), []);
   const [mine, setMine] = useState<StoreItem[]>([]);
   const [query, setQuery] = useState("");
@@ -43,6 +43,7 @@ export default function StoreStudio({ onOpenInEditor }: Props) {
   const [result, setResult] = useState<ComposeResult | null>(null);
   const [source, setSource] = useState("");
   const [playDoc, setPlayDoc] = useState<NexusSceneDocument | null>(null);
+  useEffect(() => { if (seed?.prompt) setPrompt(seed.prompt); }, [seed?.id]);
 
   useEffect(() => { setMine(loadUserItems()); }, []);
   const all = useMemo(() => [...mine, ...starter], [mine, starter]);
@@ -91,7 +92,7 @@ export default function StoreStudio({ onOpenInEditor }: Props) {
     {playDoc && <PlayView doc={playDoc} onClose={() => setPlayDoc(null)}/>}
 
     <div className="store-compose">
-      <div><span className="eyebrow">NEXUS AI COMPOSER</span><h2>Describe it. Get a playable game.</h2><p>The composer picks from {starter.length}+ store items, recolours and resizes them to fit, and invents new ones when nothing matches.</p></div>
+      <div><span className="eyebrow">AI composer</span><h2>Describe it. Get a playable game.</h2><p>The composer picks from {starter.length}+ store items, recolours and resizes them to fit, and invents new ones when nothing matches.</p></div>
       <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={3} maxLength={1500} aria-label="Describe your game" placeholder="Describe your game or scene…"/>
       <div className="store-examples">{EXAMPLES.map(x => <button key={x} onClick={() => setPrompt(x)}>{x.length > 48 ? x.slice(0, 46) + "…" : x}</button>)}</div>
       <div className="store-compose-foot"><span className="store-status"><i className={busy ? "pulse" : result ? "good" : "idle"}/>{status}</span><button className="build-btn" onClick={() => void compose()} disabled={busy || prompt.trim().length < 8}>{busy ? "Composing…" : "✦ Compose game"}</button></div>
@@ -100,7 +101,7 @@ export default function StoreStudio({ onOpenInEditor }: Props) {
         <ul>{result.used.map(u => <li key={u.item.id}><b>{u.count}×</b> {u.item.name}{u.edited && <em> edited</em>}</li>)}{result.created.map(c => <li key={c.id}><b>new</b> {c.name}<em> created by AI, saved to My items</em></li>)}</ul>
         {result.notes.length > 0 && <p className="store-notes">{[...new Set(result.notes)].join(" · ")}</p>}
         <div className="store-result-actions">
-          <button className="build-btn" onClick={() => setPlayDoc(docFor(result))}>▶ Play now</button>
+          <button className="build-btn play-go" onClick={() => setPlayDoc(docFor(result))}>▶ Play now</button>
           <button className="store-btn" onClick={() => open(result)}>Open in World Editor</button>
           <button className="store-btn" onClick={() => downloadGodotProject(docFor(result))} title="Godot 4.3+ project (experimental)">⬇ Godot project</button>
         </div>
