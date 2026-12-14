@@ -78,7 +78,7 @@ export default function App() {
       <button className="brand brand-button" onClick={() => setPage("home")} aria-label="Nexus Build home"><div className="brand-mark">N</div><div><b>NEXUS</b><small>BUILD STUDIO</small></div></button>
       <div className="workspace-label">WORKSPACE</div>
       <nav className="primary-nav" aria-label="Main navigation">
-        {navigation.map(item => <button key={item.id} className={`nav ${page === item.id ? "active" : ""}`} onClick={() => setPage(item.id)} aria-current={page === item.id ? "page" : undefined}><span className="nav-icon">{item.icon}</span><span>{item.label}</span></button>)}
+        {(["WORKSPACE", "CREATE"] as const).map(group => <div className="nav-group" key={group}><div className="nav-group-title">{group}</div>{navigation.filter(item => item.group === group).map(item => <button key={item.id} className={`nav ${page === item.id ? "active" : ""}`} onClick={() => setPage(item.id)} aria-current={page === item.id ? "page" : undefined}><span className="nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</div>)}
       </nav>
       <div className="side-bottom"><div className="plan"><span className="plan-icon">✦</span><div><b>Community Preview</b><small>Local-first foundation</small></div></div><div className="profile"><div className="avatar">N</div><div><b>Nexus Creator</b><small>Personal workspace</small></div><span>···</span></div></div>
     </aside>
