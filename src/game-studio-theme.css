@@ -168,10 +168,8 @@ input[type=range]{accent-color:#9bcab7}
 select option{background:#111820;color:#e7efed}
 a{color:#a9d7bf}
 @media(max-width:850px){
- .sidebar{width:62px;padding:18px 8px}
  .content,.page-content{padding:25px 18px 100px}
  .topbar{padding:0 18px}
- .main{padding-bottom:0}
 }
 @media(max-width:720px){
  .dashboard-grid{grid-template-columns:1fr}
