@@ -1,0 +1,199 @@
+/* NEXUS Build · Game Studio dark visual system
+   A shared presentation layer: keeps existing editor/runtime behaviour intact. */
+:root{
+  color-scheme:dark;
+  --studio-bg:#0b0f13;
+  --studio-surface:#111820;
+  --studio-panel:#151e27;
+  --studio-panel-2:#19232d;
+  --studio-border:#293641;
+  --studio-border-soft:#202c36;
+  --studio-text:#edf2f3;
+  --studio-muted:#9aa9b2;
+  --studio-dim:#71818b;
+  --studio-accent:#9bcab7;
+  --studio-accent-strong:#b6ddca;
+  --studio-warm:#d3aa7f;
+  --studio-danger:#d58d86;
+  font-family:'DM Sans',sans-serif;
+  color:var(--studio-text);
+  background:var(--studio-bg);
+}
+html{background:var(--studio-bg)}
+body{background:var(--studio-bg);color:var(--studio-text)}
+button,input,select,textarea{font:inherit}
+button{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #9bcab7;outline-offset:2px}
+.shell{min-height:100vh;background:radial-gradient(ellipse at 72% -24%,#263b3b 0,transparent 38%),radial-gradient(ellipse at 0% 100%,#1a2830 0,transparent 36%),var(--studio-bg)}
+.sidebar{width:248px;padding:22px 14px 18px;background:rgba(13,19,24,.96);border-right:1px solid var(--studio-border-soft);box-shadow:10px 0 40px #0002}
+.brand{padding:4px 10px 32px;gap:12px;text-decoration:none}
+.brand-mark{width:39px;height:39px;border:1px solid #547568;border-radius:12px;background:linear-gradient(145deg,#233b35,#172b2b);color:#c4e5d5;box-shadow:0 8px 24px #0004;font-size:23px}
+.brand b{font-size:15px;letter-spacing:2.5px;color:#f2f5f4}
+.brand small{color:#83958e;letter-spacing:1.5px;font-size:9px}
+.workspace-label{padding:0 11px 10px;color:#71818a;font-size:9px;letter-spacing:1.6px}
+.primary-nav{display:grid;gap:3px}
+.nav{padding:11px 12px;margin:0;border:1px solid transparent;border-radius:9px;color:#a1adb4;font-size:12px;gap:12px}
+.nav:hover{background:#18232b;color:#e6f0ed}
+.nav.active{background:linear-gradient(90deg,#20372f,#1a2b2b);border-color:#355347;color:#c4e5d5;box-shadow:inset 2px 0 #9bcab7}
+.nav-icon{width:19px;text-align:center;color:#8ba69b;font-size:15px}
+.side-bottom{padding-top:18px}
+.plan{border:1px solid var(--studio-border);background:linear-gradient(145deg,#18232a,#121b22);border-radius:11px;padding:12px 10px;margin-bottom:15px}
+.plan-icon{color:var(--studio-accent);font-size:17px}
+.plan b,.profile b{font-size:11px;color:#e2e9e8}
+.plan small,.profile small{color:#82929a;font-size:9px}
+.profile{border-top:1px solid var(--studio-border-soft);padding:15px 4px 0}
+.avatar{background:#294238;color:#c5e7d5;border:1px solid #456756}
+.main{min-width:0}
+.topbar{height:64px;padding:0 32px;background:rgba(12,17,22,.78);border-bottom:1px solid var(--studio-border-soft);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.breadcrumb{font-size:11px;color:#dbe4e4}
+.crumb{color:#819099}
+.slash{color:#45545d}
+.top-actions{gap:10px}
+.saved{color:#8fa49b;font-size:10px}
+.saved i,.live-dot{background:#8fc7ac;box-shadow:0 0 10px #8fc7ac55}
+.current-project-chip{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 10px;border:1px solid #31443d;border-radius:7px;background:#17251f;color:#b9d9ca;font-size:10px}
+.ghost,.publish,.build-btn{border:1px solid #35434b;border-radius:8px;background:#1a252d;color:#d7e0e1;padding:9px 13px;font-size:10px}
+.ghost:hover{background:#24343d;border-color:#52656d}
+.publish,.build-btn{background:#a7cfba;border-color:#a7cfba;color:#102019;font-weight:800}
+.publish:hover,.build-btn:hover{background:#c0e0ce;border-color:#c0e0ce;transform:translateY(-1px)}
+.publish:disabled,.build-btn:disabled{opacity:.42;transform:none}
+.content{max-width:1440px;padding:32px 34px 72px}
+.page-content{max-width:1440px}
+.page-heading,.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:25px}
+.eyebrow{color:#9bcab7;font-size:9px;letter-spacing:1.7px}
+h1{color:#f0f4f3;font-size:clamp(28px,3.4vw,40px);letter-spacing:-1.45px;line-height:1.08;margin:9px 0 7px}
+.page-heading p,.heading p{color:#97a6ad;font-size:12px;line-height:1.65;max-width:700px}
+.version{color:#82929a;font-size:8px;letter-spacing:1.1px;padding:7px 9px;border:1px solid var(--studio-border);border-radius:7px;background:#121a20;white-space:nowrap}
+.version b{color:#b7d8c8}
+h2,h3,h4{color:#e8efee}
+.section-row h2,.toolchain-head h2,.gameplay-head h2{font-size:16px;color:#edf2f1}
+.section-row p,.toolchain-head p,.gameplay-head p{color:#8f9da5}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dashboard-feature{min-height:94px;display:flex;align-items:center;gap:13px;text-align:left;padding:17px;border:1px solid var(--studio-border);border-radius:12px;background:linear-gradient(145deg,#17222b,#121a21);color:#e7efed}
+.dashboard-feature:hover{border-color:#57786a;background:linear-gradient(145deg,#1c302b,#152129);transform:translateY(-2px)}
+.dashboard-feature-icon{width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;border:1px solid #3b5b4d;border-radius:10px;background:#1d332a;color:#b5ddc8;font-size:18px}
+.dashboard-feature b{display:block;font-size:12px;color:#edf3f1}
+.dashboard-feature small{display:block;margin-top:5px;color:#91a0a7;font-size:10px;line-height:1.45}
+.dashboard-feature>i{margin-left:auto;color:#9bcab7;font-style:normal}
+.dashboard-status,.roadmap>div{border:1px solid var(--studio-border);border-radius:11px;background:linear-gradient(145deg,#17232b,#121a21)}
+.dashboard-status{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px}
+.dashboard-status b{display:block;margin:6px 0 4px;font-size:13px}
+.dashboard-status small{display:block;color:#91a0a7;font-size:10px}
+.roadmap{grid-column:1/-1;gap:9px}
+.roadmap>div{padding:13px}
+.road-icon{border-color:#456252;color:#a9d4bd;background:#1b3028}
+.roadmap b{color:#e6eeeb}
+.roadmap small{color:#87969d}
+.state{color:#91a0a7}
+.state.done{color:#9bcab7}
+.director,.project-manager,.toolchain,.gameplay-studio{border:1px solid var(--studio-border);border-radius:13px;background:linear-gradient(145deg,#17222a,#111920);box-shadow:0 18px 48px #0002}
+.director{padding:18px}
+.director-head b,.project-manager-head b{color:#edf2f1}
+.director-head small,.project-manager-head small{color:#91a0a7}
+.spark{background:#20372f;color:#b8e0cc}
+.model{color:#9bcab7}
+.director textarea,.code-editor,.asset-controls input,.asset-controls select,.visual-builder input,.visual-builder select,.transform-control input,.two-d-inspector input,.two-d-inspector select{background:#0d1419;border:1px solid #33424b;border-radius:8px;color:#e6eeec}
+.director textarea:focus,.code-editor:focus{border-color:#7eae98;box-shadow:0 0 0 3px #8fc7ac16}
+.prompt-foot{color:#8999a1}
+.suggestions button{background:#1c2930;border:1px solid #34444c;color:#b2bec1}
+.suggestions button:hover{border-color:#668777;color:#d9ebe2}
+.suggestions button span{color:#9bcab7}
+.notice{background:#1b3028;color:#bde0cd;border:1px solid #345a48}
+.editor,.scene-editor,.two-d-canvas-wrap{border-color:#34434b;border-radius:12px;background:#10171d}
+.viewport,.scene-viewport{background:#0d151b}
+.world-tag{background:#111b20eF;border-color:#3a4b51;color:#b5c2c4}
+.world-hint{color:#87999e}
+.inspector,.scene-inspector{background:#131d24;border-color:#34434b}
+.inspector-title{color:#aab9bd;border-color:#2c3a43}
+.inspector-title span{color:#9bcab7}
+.tree{color:#b9d9c9}
+.selected-tree,.object-row.object-selected{background:#20372f;color:#c3e5d4}
+.tree-item,.object-row{color:#9eacb1}
+.object-row:hover{background:#1a2a31;color:#e5efec}
+.properties,.property{border-color:#2b3941}
+.property small,.selected-object small{color:#82939a}
+.property b,.property span,.selected-object b{color:#e0e9e7}
+.property .status{color:#9bcab7}
+.editor-tabs{background:#0e171d;border:1px solid #2e3c44}
+.editor-tabs button{color:#91a0a7}
+.editor-tabs button.selected{background:#294239;color:#c6e6d6}
+.scene-toolbar,.tool-drawer{background:#121c23;border-color:#34434b}
+.scene-toolbar button,.transform-tabs button,.tool-grid button,.inspector-actions button,.asset-item button,.script-actions button,.visual-builder button,.toolchain-tabs button,.integration-card{background:#1b2931;border-color:#354750;color:#c2cecf}
+.scene-toolbar button:hover,.tool-grid button:hover,.inspector-actions button:hover,.asset-item button:hover,.script-actions button:hover,.visual-builder button:hover{border-color:#719884;color:#d5ecdf}
+.scene-toolbar button.tool-active,.transform-tabs button.transform-active,.toolchain-tabs button.active{background:#29463a;border-color:#719884;color:#c7e8d6}
+.scene-toolbar .build-btn,.scene-toolbar button:last-child{background:#a7cfba;border-color:#a7cfba;color:#102019}
+.delete-object{background:#332323!important;border-color:#684440!important;color:#e2aaa3!important}
+.delete-object:disabled{opacity:.35}
+.editor-footnote,.tool-status,.toolchain-count,.tool-status-inline{color:#8d9da3}
+.toolchain-tabs{border-color:#34434b}
+.toolchain-head h2,.gameplay-head h2{color:#edf2f1}
+.toolchain-head p,.gameplay-head p{color:#91a0a7}
+.asset-list .asset-item,.logic-node,.saved-project,.project-save-row{background:#18242b;border-color:#30414a}
+.asset-meta b,.saved-project-open b{color:#e6efec}
+.asset-meta small,.saved-project-open small{color:#8d9ca2}
+.asset-kind{background:#20372f;color:#b7ddca}
+.asset-empty,.gameplay-empty{border-color:#3b4b53;background:#111a20;color:#9eacb1}
+.code-editor{color:#c6e3d5}
+.generated-code{background:#0c1419;border-color:#34434b;color:#c0d7cc}
+.integration-card{background:#18242b;text-decoration:none}
+.integration-card:hover{border-color:#789e89;background:#1c3029}
+.integration-card b{color:#e6efec}
+.integration-card small{color:#95a3a9}
+.integration-card em,.integration-live{color:#a9d7bf}
+.integration-planned{color:#c5a889}
+.gameplay-studio{padding:18px}
+.playtest-canvas{border-color:#3c505a}
+.two-d-toolbar,.two-d-inspector,.two-d-export,.two-d-touch-controls{background:#141e25;border-color:#34434b}
+.two-d-toolbar button,.two-d-inspector button,.two-d-export button{background:#1c2a32;border-color:#3a4b54;color:#d5e1df}
+.two-d-toolbar button.active,.two-d-toolbar button.primary,.two-d-touch-controls button:last-child{background:#a7cfba;border-color:#a7cfba;color:#102019}
+.two-d-touch-controls button{background:#20372f;border-color:#456454;color:#c5e5d4}
+.two-d-inspector label,.two-d-hint{color:#a4b1b5}
+.two-d-inspector h3{color:#edf2f1}
+.two-d-event-settings{background:#10191f;border-color:#35464f}
+.two-d-event-settings>b{color:#a9d7bf}
+.two-d-check input,.two-d-layer-toggle input{accent-color:#9bcab7}
+.project-manager-head b,.tool-panel-head b{color:#edf2f1}
+.db-state{color:#c4aa8c}
+.db-state.connected{color:#9bcab7}
+.project-save-row{color:#9eacb1}
+.project-message{color:#a9d7bf}
+.saved-project-open{color:#e5eeeb}
+.saved-project-delete{color:#a5b1b5}
+.saved-project-delete:hover{color:#e2a19a}
+.toolchain{padding:18px}
+.toolchain-tabs button.active{border-color:#9bcab7;color:#c8e8d7}
+.tool-panel-head small{color:#8e9da4}
+.asset-controls input::placeholder,.director textarea::placeholder{color:#71828a}
+input[type=range]{accent-color:#9bcab7}
+select option{background:#111820;color:#e7efed}
+a{color:#a9d7bf}
+@media(max-width:850px){
+ .sidebar{width:62px;padding:18px 8px}
+ .content,.page-content{padding:25px 18px 100px}
+ .topbar{padding:0 18px}
+ .main{padding-bottom:0}
+}
+@media(max-width:720px){
+ .dashboard-grid{grid-template-columns:1fr}
+ .dashboard-status{align-items:flex-start;flex-direction:column}
+ .dashboard-status .build-btn{width:100%}
+ .page-heading,.heading{align-items:flex-start}
+ .roadmap{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+ .topbar{height:58px;padding:0 13px}
+ .breadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .top-actions{gap:6px}
+ .current-project-chip{display:none}
+ .content,.page-content{padding:21px 13px 105px}
+ .page-heading{gap:8px;margin-bottom:19px}
+ .page-heading p{font-size:11px}
+ .version{display:none}
+ .director,.project-manager,.toolchain,.gameplay-studio{padding:13px}
+ .dashboard-feature{min-height:82px;padding:13px}
+ .dashboard-feature-icon{width:34px;height:34px}
+ .roadmap>div{padding:11px}
+ .toolchain-head,.gameplay-head{align-items:flex-start}
+ .scene-editor{border-radius:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
