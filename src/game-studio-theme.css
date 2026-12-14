@@ -199,3 +199,97 @@ a{color:#a9d7bf}
  .scene-editor{border-radius:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Character library and NPC production surfaces */
+.npc-library-shell,.npc-library,.population-library{color:var(--studio-text);min-width:0}
+.npc-library-head,.population-library-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.npc-library-head h2,.population-library-top h2{margin:8px 0 6px;font-size:clamp(20px,2.5vw,28px);letter-spacing:-.6px}
+.npc-library-head p,.population-library-top p{max-width:720px;color:var(--studio-muted);font-size:12px;line-height:1.6}
+.npc-library-count,.population-total,.npc-live-pill{border:1px solid var(--studio-border);border-radius:8px;background:#121c22;color:var(--studio-accent);padding:9px 11px;font:9px 'DM Mono';letter-spacing:.8px;white-space:nowrap}
+.npc-studio-switch{display:flex;gap:6px;margin-bottom:16px;padding:4px;border:1px solid var(--studio-border);border-radius:10px;background:#10181e;width:max-content;max-width:100%}
+.npc-studio-switch button{border:1px solid transparent;border-radius:7px;background:transparent;color:var(--studio-muted);padding:9px 12px;font-size:11px}
+.npc-studio-switch button.active{background:#20372f;border-color:#426451;color:#c7e8d6}
+.npc-library-back{margin:0 0 14px;border:1px solid var(--studio-border);border-radius:8px;background:#18242b;color:#c3d2d0;padding:9px 12px}
+.npc-studio-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);gap:14px;align-items:start}
+.npc-asset-card,.npc-editor-panel,.population-describe-panel,.population-card{min-width:0;overflow:hidden;border:1px solid var(--studio-border);border-radius:12px;background:linear-gradient(145deg,#17232b,#111920);box-shadow:0 12px 34px #0002}
+.npc-asset-preview{position:relative;min-height:390px;background:radial-gradient(ellipse at 50% 45%,#293b3b,#10171d 70%);overflow:hidden}
+.npc-preview-label,.population-preview-caption{position:absolute;z-index:2;top:12px;left:12px;padding:7px 9px;border:1px solid #40534e;border-radius:6px;background:#10191dcc;color:#b8d9c9;font:9px 'DM Mono';letter-spacing:.8px}
+.npc-preview-stage{height:390px;min-height:320px}
+.npc-preview-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:25px;text-align:center;background:#10171dcc;color:var(--studio-text)}
+.npc-preview-loading b{font-size:12px}.npc-preview-loading small{max-width:330px;color:var(--studio-muted);font-size:10px;line-height:1.5}
+.npc-preview-loading button,.npc-text-button{border:1px solid #466454;border-radius:7px;background:#20372f;color:#c5e5d4;padding:8px 11px;font-size:10px}
+.npc-loading-orb{width:22px;height:22px;border:2px solid #49685a;border-top-color:#b6ddca;border-radius:50%;animation:nexus-orbit .9s linear infinite}
+@keyframes nexus-orbit{to{transform:rotate(360deg)}}
+.npc-preview-hint{position:absolute;bottom:12px;left:12px;padding:7px 9px;border-radius:6px;background:#10191dcc;color:#b8d9c9;font:9px 'DM Mono'}
+.npc-asset-info{padding:15px}
+.npc-asset-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.npc-asset-title h3,.npc-editor-title h3{margin:0 0 5px;font-size:15px;color:var(--studio-text)}
+.npc-asset-title p,.npc-asset-description{color:var(--studio-muted);font-size:10px;line-height:1.6}
+.npc-asset-tag{flex-shrink:0;border:1px solid #3d5c4c;border-radius:6px;background:#1b3028;color:#b9ddca;padding:6px 8px;font:8px 'DM Mono'}
+.npc-asset-tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.npc-asset-tags span{border:1px solid var(--studio-border);border-radius:20px;background:#131e24;color:#aebdc0;padding:5px 8px;font-size:9px}
+.npc-asset-meta{display:flex;flex-wrap:wrap;gap:14px;padding-top:10px;border-top:1px solid var(--studio-border-soft);color:var(--studio-dim);font:8px 'DM Mono'}
+.npc-asset-meta b{color:#c3d7ce;font-weight:500}
+.npc-editor-panel{padding:16px;display:grid;gap:13px}
+.npc-editor-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.npc-live-pill{padding:6px 8px}
+.npc-field{display:grid;gap:7px;color:#bdc9c9;font-size:10px}
+.npc-field input,.npc-field select{width:100%;min-width:0;border:1px solid #34454d;border-radius:7px;background:#0d151a;color:#e4eeeb;padding:10px;font-size:11px}
+.npc-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.npc-colour-group,.npc-import-box,.npc-library-note{border:1px solid var(--studio-border);border-radius:9px;background:#111b21;padding:12px}
+.npc-colour-group>b,.npc-import-box>b,.npc-library-note>b{display:block;color:#dce8e3;font-size:11px}
+.npc-colour-row{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.npc-colour-row label{display:flex;align-items:center;gap:7px;color:var(--studio-muted);font-size:10px}
+.npc-colour-row input{width:30px;height:25px;padding:2px;border:1px solid #405159;border-radius:5px;background:#0c1419}
+.npc-colour-group>small,.npc-import-box p,.npc-library-note p{display:block;color:var(--studio-muted);font-size:10px;line-height:1.55}
+.npc-import-box a,.npc-tools-strip a{color:#b7ddca;font-size:10px}
+.npc-import-box a{display:inline-block;margin:3px 0 12px}
+.npc-editor-actions{display:flex;gap:8px}
+.npc-apply-button,.population-load-more{border:1px solid #a7cfba;border-radius:7px;background:#a7cfba;color:#102019;padding:10px 13px;font-size:10px;font-weight:800}
+.npc-reset-button{border:1px solid #3b4b53;border-radius:7px;background:#1a272e;color:#d1ddda;padding:10px 13px;font-size:10px}
+.npc-editor-message{margin:0;color:#9fcdb5;font-size:10px;line-height:1.5}
+.npc-tools-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.npc-tools-strip>div{grid-column:1/-1}
+.npc-tools-strip>div b{font-size:12px}.npc-tools-strip>div p{color:var(--studio-muted);font-size:10px}
+.npc-tools-strip>a{display:grid;gap:5px;padding:12px;border:1px solid var(--studio-border);border-radius:9px;background:#152129;text-decoration:none}
+.npc-tools-strip>a small{color:var(--studio-muted);font-size:9px}
+.npc-library-note{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.npc-library-note p{flex-basis:100%;margin:0}
+.npc-note-icon{color:var(--studio-accent)}
+.population-total{display:grid;gap:4px;text-align:right}
+.population-total b{font:700 22px 'DM Sans';color:#e5efeb}
+.population-total span{font-size:8px}
+.population-search-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.population-search{display:flex;align-items:center;gap:9px;flex:1;min-width:0;border:1px solid #34454d;border-radius:9px;background:#0d151a;padding:0 12px;color:#9bcab7}
+.population-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#e8f0ed;padding:12px 0;font-size:11px}
+.population-results{color:#93a6a5;font:8px 'DM Mono';letter-spacing:.5px}
+.population-describe-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;margin-bottom:13px}
+.population-describe-copy b{font-size:11px;color:#e7efec}
+.population-describe-copy small{display:block;margin-top:5px;color:var(--studio-muted);font-size:10px;line-height:1.5}
+.population-category-list{display:flex;gap:6px;overflow-x:auto;padding:3px 0 12px;scrollbar-width:thin}
+.population-category-list button{flex:0 0 auto;border:1px solid #34454d;border-radius:20px;background:#152129;color:#aebcbd;padding:7px 10px;font-size:9px}
+.population-category-list button.active{border-color:#638875;background:#20372f;color:#c6e6d5}
+.population-index-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:7px 0 12px}
+.population-index-heading b{display:block;color:#e7efec;font-size:12px}
+.population-index-heading small{display:block;margin-top:4px;color:var(--studio-muted);font-size:9px}
+.population-index-heading>span{color:#9bcab7;font:8px 'DM Mono'}
+.population-db-warning{margin:10px 0;padding:10px;border:1px solid #654b3e;border-radius:8px;background:#2b211b;color:#e0bd9c;font-size:10px}
+.population-loading,.population-empty{padding:30px;text-align:center;border:1px dashed #3a4c53;border-radius:10px;color:var(--studio-muted);font-size:11px}
+.population-loading{display:flex;align-items:center;justify-content:center;gap:10px}
+.population-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.population-card{display:flex;flex-direction:column}
+.population-preview-box{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,hsl(var(--avatar-hue) 22% 35%),#111820 72%);min-height:250px}
+.population-preview-box canvas{display:block;max-width:100%}
+.population-preview-glow{position:absolute;inset:12% 18% 8%;border-radius:50%;background:radial-gradient(ellipse,#dce8dc20,transparent 70%);pointer-events:none}
+.population-preview-caption{top:auto;bottom:9px;left:9px;font-size:8px}
+.population-card-copy{display:grid;gap:4px;padding:12px 12px 8px}
+.population-card-copy b{color:#e9f0ed;font-size:11px}
+.population-card-copy small{color:#a5b4b5;font-size:9px}
+.population-card-copy em{color:#9bcab7;font-style:normal;font-size:8px}
+.population-preview-button{display:flex;justify-content:space-between;align-items:center;margin:4px 12px 12px;padding:9px 10px;border:1px solid #496b58;border-radius:7px;background:#20372f;color:#c5e5d4;font-size:9px}
+.population-load-more{display:block;margin:15px auto}
+.population-library-foot{margin-top:14px;color:var(--studio-muted);font-size:9px;line-height:1.6}
+@media(max-width:900px){.npc-studio-layout{grid-template-columns:1fr}.population-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.npc-library-head,.population-library-top{align-items:flex-start;flex-direction:column}.npc-library-count{white-space:normal}.npc-asset-preview,.npc-preview-stage{min-height:300px;height:300px}.npc-asset-title{flex-direction:column}.npc-studio-switch{width:100%}.npc-studio-switch button{flex:1;padding:9px 6px;font-size:9px}.npc-tools-strip{grid-template-columns:1fr}.npc-tools-strip>div{grid-column:auto}.population-total{text-align:left}.population-search-row{align-items:stretch;flex-direction:column}.population-results{font-size:8px}.population-describe-panel{align-items:flex-start;flex-direction:column}.population-card-grid{grid-template-columns:1fr}.population-preview-box{min-height:230px}.population-preview-box canvas{height:230px!important}.npc-editor-panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.npc-loading-orb{animation:none}}
