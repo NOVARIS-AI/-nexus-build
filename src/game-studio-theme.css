@@ -31,7 +31,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .brand b{font-size:15px;letter-spacing:2.5px;color:#f2f5f4}
 .brand small{color:#83958e;letter-spacing:1.5px;font-size:9px}
 .workspace-label{padding:0 11px 10px;color:#71818a;font-size:9px;letter-spacing:1.6px}
-.primary-nav{display:grid;gap:3px}
+.primary-nav{display:grid;gap:14px}
+.nav-group{display:grid;gap:3px}
+.nav-group-title{padding:0 11px 7px;color:#71818a;font:9px 'DM Mono';letter-spacing:1.5px}
 .nav{padding:11px 12px;margin:0;border:1px solid transparent;border-radius:9px;color:#a1adb4;font-size:12px;gap:12px}
 .nav:hover{background:#18232b;color:#e6f0ed}
 .nav.active{background:linear-gradient(90deg,#20372f,#1a2b2b);border-color:#355347;color:#c4e5d5;box-shadow:inset 2px 0 #9bcab7}
@@ -168,6 +170,8 @@ input[type=range]{accent-color:#9bcab7}
 select option{background:#111820;color:#e7efed}
 a{color:#a9d7bf}
 @media(max-width:850px){
+ .nav-group{display:contents}
+ .nav-group-title{display:none}
  .content,.page-content{padding:25px 18px 100px}
  .topbar{padding:0 18px}
 }
