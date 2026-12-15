@@ -1,10 +1,11 @@
 import http from "node:http";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash } from "node:crypto";
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 const required = ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET", "NEXUS_STORAGE_GATEWAY_TOKEN"];
 for (const name of required) if (!process.env[name]) throw new Error("Missing required environment variable: " + name);
 const token = Buffer.from(process.env.NEXUS_STORAGE_GATEWAY_TOKEN);
+const blenderWorkerToken = createHash("sha256").update("NEXUS_BLENDER_WORKER_V1:" + process.env.NEXUS_STORAGE_GATEWAY_TOKEN).digest("hex");
 const maxBytes = 26 * 1024 * 1024;
 const s3 = new S3Client({
   endpoint: process.env.S3_ENDPOINT,
@@ -27,17 +28,20 @@ function keyFromPath(pathname) {
   if (parts.some(part => !part || part === "." || part === ".." || /[\\\\\x00-\x1f]/.test(part))) return null;
   return parts.join("/");
 }
-async function readBody(req) {
+async function readBodyLimit(req, limitBytes, label = "Request body") {
   const declared = Number(req.headers["content-length"] || 0);
-  if (declared > maxBytes) throw Object.assign(new Error("File exceeds 26 MB limit."), { status: 413 });
+  if (declared > limitBytes) throw Object.assign(new Error(label + " exceeds the size limit."), { status: 413 });
   const chunks = []; let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > maxBytes) throw Object.assign(new Error("File exceeds 26 MB limit."), { status: 413 });
+    if (total > limitBytes) throw Object.assign(new Error(label + " exceeds the size limit."), { status: 413 });
     chunks.push(chunk);
   }
   if (!total) throw Object.assign(new Error("Empty files are not accepted."), { status: 400 });
   return Buffer.concat(chunks, total);
+}
+async function readBody(req) {
+  return readBodyLimit(req, maxBytes, "File");
 }
 function send(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
@@ -47,6 +51,34 @@ const app = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname === "/health" && req.method === "GET") return send(res, 200, { ok: true, service: "nexus-basicdeploy-object-storage" });
+    if (url.pathname.startsWith("/worker-proxy/")) {
+      if (!authorized(req)) return send(res, 401, { error: "Unauthorized." });
+      const routes = new Map([
+        ["/worker-proxy/api/internal/blender/jobs/claim", "/api/internal/blender/jobs/claim"],
+        ["/worker-proxy/api/internal/blender/jobs/complete", "/api/internal/blender/jobs/complete"]
+      ]);
+      const targetPath = routes.get(url.pathname);
+      if (req.method !== "POST" || !targetPath) {
+        res.setHeader("allow", "POST");
+        return send(res, 404, { error: "Worker relay route not found." });
+      }
+      const body = await readBodyLimit(req, 100 * 1024 * 1024, "Blender worker payload");
+      const upstream = await fetch("https://nexus-build.schoolershubit5.workers.dev" + targetPath, {
+        method: "POST",
+        headers: {
+          "authorization": "Bearer " + blenderWorkerToken,
+          "content-type": "application/json"
+        },
+        body
+      });
+      const responseBody = Buffer.from(await upstream.arrayBuffer());
+      res.writeHead(upstream.status, {
+        "content-type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      });
+      return res.end(responseBody);
+    }
     const key = keyFromPath(url.pathname);
     if (!key) return send(res, 404, { error: "Object not found." });
     if (!authorized(req)) return send(res, 401, { error: "Unauthorized." });
