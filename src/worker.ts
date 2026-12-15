@@ -1,13 +1,14 @@
 import { verifyCloudflareAccess } from "./lib/accessAuth";
 import { createFallbackBlueprint, chooseEngine, chooseProcessingMode, validateBlueprint, type EngineId, type GameBlueprint } from "./lib/nexusCore";
 import { createFallbackWorld, sanitizeWorldObjects, validateWorldPlan, type WorldBiome } from "./lib/worldGeneration";
+import { storageAvailable, storageProvider, putObject, getObject, headObject, deleteObject } from "./lib/objectStorage";
 interface D1Result<T = Record<string, unknown>> { results?: T[]; success: boolean; meta?: { changes?: number }; }
 interface D1Statement { bind(...values: unknown[]): D1Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<D1Result<T>>; run(): Promise<D1Result>; }
 interface D1Database { prepare(query: string): D1Statement; batch(statements: D1Statement[]): Promise<D1Result[]>; }
 interface WorkersAI { run(model:string,input:Record<string,unknown>):Promise<{response?:string;image?:string}>; }
 interface R2AssetObject { body: ReadableStream<Uint8Array>; httpMetadata?: { contentType?: string }; }
 interface R2AssetBucket { put(key:string,value:ArrayBuffer,options?:{httpMetadata?:{contentType?:string};customMetadata?:Record<string,string>}):Promise<unknown>; get(key:string):Promise<R2AssetObject|null>; head(key:string):Promise<{httpMetadata?:{contentType?:string}}|null>; delete(key:string):Promise<void>; }
-interface Env { DB: D1Database; AI: WorkersAI; ASSETS: { fetch(request: Request): Promise<Response> }; ASSET_BUCKET?: R2AssetBucket; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; NPC_CREATION_ENABLED?: string; BLENDER_WORKER_TOKEN?: string; }
+interface Env { DB: D1Database; AI: WorkersAI; ASSETS: { fetch(request: Request): Promise<Response> }; ASSET_BUCKET?: R2AssetBucket; BASICDEPLOY_ASSET_GATEWAY_URL?: string; BASICDEPLOY_ASSET_GATEWAY_TOKEN?: string; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; NPC_CREATION_ENABLED?: string; BLENDER_WORKER_TOKEN?: string; }
 const firstNames=["Amina","Ayo","Bisi","Chika","Dami","Efe","Emeka","Faruq","Fola","Hadiza","Ife","Ikenna","Jide","Kelechi","Lara","Mariam","Nneka","Obinna","Ola","Olu","Onyeka","Sade","Tari","Tobi","Uche","Zainab","Ada","Boma","Chinwe","David","Ejiro","Farida","Gbenga","Hauwa","Ini","Jumoke","Kemi","Lekan","Moyo","Ngozi","Oghene","Rita","Seyi","Temi","Umar","Yemi","Zara","Abiola","Blessing","Chinedu","Daniel","Esther","Femi","Grace","Ibrahim","Joy","Kunle","Musa","Nana","Peter","Samuel","Tunde"];
 const surnames=["Adebayo","Adeyemi","Afolabi","Agu","Akande","Anyanwu","Balogun","Bello","Chukwu","Danjuma","Eze","Ezeani","Falana","Garba","Ibrahim","Idris","Iheanacho","Johnson","Kalu","Lawal","Musa","Nwosu","Obi","Okafor","Okeke","Okoro","Oladipo","Olawale","Osei","Sani","Soyinka","Udo","Usman","Yakubu","Yusuf","Abubakar","Akinyemi","Bakare","Duru","Etim","Iroko","Jatau","Kehinde","Mordi","Nwachukwu","Ojo","Oni","Salami"];
 const roles=["Shopkeeper","Teacher","Student","Nurse","Doctor","Mechanic","Bus driver","Food vendor","Tailor","Artist","Musician","Farmer","Security officer","Cleaner","Engineer","Photographer","Hair stylist","Barber","Electrician","Plumber","Delivery rider","Market trader","Chef","Builder","Librarian","Journalist","Designer","Gardener","Receptionist","Community volunteer"];
@@ -151,8 +152,8 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     await env.DB.prepare("UPDATE blender_production_jobs SET status='failed',error=?,updated_at=? WHERE id=?").bind(message,now(),id).run();
     return json({jobId:id,status:"failed"});
    }
-   if(body.status!=="completed"||!body.artifacts||!env.ASSET_BUCKET){
-    const message=!env.ASSET_BUCKET?"Blender rendered, but Store publishing is waiting for the Cloudflare R2 ASSET_BUCKET binding.":"Invalid Blender artifact package.";
+   if(body.status!=="completed"||!body.artifacts||!storageAvailable(env)){
+    const message=!storageAvailable(env)?"Blender rendered, but Store publishing is waiting for object storage configuration.":"Invalid Blender artifact package.";
     await env.DB.prepare("UPDATE blender_production_jobs SET status='failed',error=?,updated_at=? WHERE id=?").bind(message,now(),id).run();
     return json({error:message},503);
    }
@@ -164,7 +165,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     const preview=typeof body.artifacts["preview.png"]==="string"?decode(body.artifacts["preview.png"],8*1024*1024):null;
     const assetId=job.asset_id;
     const glbKey="store/batch-01/"+assetId+".glb",objKey="store/batch-01/"+assetId+".obj";
-    await env.ASSET_BUCKET.put(glbKey,glb.buffer as ArrayBuffer,{httpMetadata:{contentType:"model/gltf-binary"}});
+    await putObject(env,glbKey,glb.buffer as ArrayBuffer,{httpMetadata:{contentType:"model/gltf-binary"}});
     await env.ASSET_BUCKET.put(objKey,obj.buffer as ArrayBuffer,{httpMetadata:{contentType:"text/plain"}});
     if(blend)await env.ASSET_BUCKET.put("store/blender/"+assetId+".blend",blend.buffer as ArrayBuffer,{httpMetadata:{contentType:"application/octet-stream"}});
     if(preview)await env.ASSET_BUCKET.put("store/blender/"+assetId+".png",preview.buffer as ArrayBuffer,{httpMetadata:{contentType:"image/png"}});
@@ -236,9 +237,9 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
      asset={id:row.id,name:row.name,description:row.prompt,category:row.category,kind:row.kind,formats,files:[],preview:{},licence:row.license,tags,displayColor:row.display_color,model:row.model};
      grouped.set(row.id,asset);
     }
-    if(row.format&&env.ASSET_BUCKET){
+    if(row.format&&storageAvailable(env)){
      const format=row.format.toUpperCase(),key="store/batch-01/"+row.id+"."+format.toLowerCase();
-     const stored=await env.ASSET_BUCKET.head(key);
+     const stored=await headObject(env,key);
      if(stored){
       const fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
       asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
@@ -246,7 +247,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
      }
     }
    }
-   return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-r2"});
+   return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-object-storage",storage:storageProvider(env)});
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
  }
  if(isStoreFileRoute&&request.method==="GET"){
@@ -254,7 +255,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   try{
    const row=await env.DB.prepare("SELECT a.name,f.storage_key,f.mime_type FROM asset_catalogue a JOIN store_asset_files f ON f.asset_id=a.id WHERE a.id=? AND a.owner_id='legacy-shared' AND a.published=1 AND f.format=?").bind(storeFileId,storeFileFormat).first<{name:string;storage_key:string;mime_type:string}>();
    if(!row)return json({error:"This Store file is not published."},404);
-   const object=await env.ASSET_BUCKET.get(row.storage_key);if(!object)return json({error:"The published file is not in storage yet."},404);
+   const object=await getObject(env,row.storage_key);if(!object)return json({error:"The published file is not in storage yet."},404);
    const safeName=row.name.replace(/[\\r\\n"]/g,"_").slice(0,120)+"."+storeFileFormat.toLowerCase();
    return new Response(object.body,{headers:{"content-type":object.httpMetadata?.contentType??row.mime_type,"content-disposition":"inline; filename*=UTF-8''"+encodeURIComponent(safeName),"cache-control":"public, max-age=3600","x-content-type-options":"nosniff"}});
   }catch{return json({error:"Could not read this Store file."},503);}
@@ -306,18 +307,18 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   }catch{return json({error:"Asset version history is unavailable."},503);}
  }
  if(isAssetFileRoute&&request.method==="GET"){
-  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured yet. Add the ASSET_BUCKET R2 binding."},503);
+  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
   try{
    const id=assetFileId;
    const record=await env.DB.prepare("SELECT name,mime_type,storage_backend,storage_key FROM asset_catalogue WHERE id=? AND owner_id=?").bind(id,userSubject).first<{name:string;mime_type:string;storage_backend:string|null;storage_key:string|null}>();
-   if(!record||record.storage_backend!=="r2"||!record.storage_key)return json({error:"Cloud asset file not found for this account."},404);
+   if(!record||!["r2","basicdeploy-s3"].includes(record.storage_backend??"")||!record.storage_key)return json({error:"Cloud asset file not found for this account."},404);
    const object=await env.ASSET_BUCKET.get(record.storage_key);if(!object)return json({error:"Cloud asset binary is missing."},404);
    const safeName=record.name.replace(/[\\r\\n"]/g,"_").slice(0,140);
    return new Response(object.body,{headers:{"content-type":object.httpMetadata?.contentType??record.mime_type??"application/octet-stream","content-disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(safeName),"cache-control":"private, no-store","x-content-type-options":"nosniff"}});
   }catch{return json({error:"Could not retrieve cloud asset."},503);}
  }
  if(url.pathname==="/api/assets/upload"&&request.method==="POST"){
-  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured yet. Create the R2 bucket and add the ASSET_BUCKET binding."},503);
+  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
   let form:FormData;try{form=await request.formData();}catch{return json({error:"Send a multipart asset file."},400);}
   const id=String(form.get("id")??""),file=form.get("file");
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||!(file instanceof File))return json({error:"A valid asset ID and file are required."},400);
@@ -327,10 +328,10 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
    if(!owned)return json({error:"Register this asset to your account before uploading its file."},404);
    const key="creator-assets/"+encodeURIComponent(userSubject??"")+"/"+id;
    await env.ASSET_BUCKET.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type||"application/octet-stream"},customMetadata:{owner:userSubject??"",originalName:file.name.slice(0,140)}});
-   const updated=await env.DB.prepare("UPDATE asset_catalogue SET storage_backend='r2',storage_key=?,size_bytes=?,mime_type=?,updated_at=? WHERE id=? AND owner_id=?").bind(key,file.size,file.type||"application/octet-stream",now(),id,userSubject).run();
-   if(!updated.meta?.changes){await env.ASSET_BUCKET.delete(key);return json({error:"Asset metadata could not be updated for this account."},409);}
-   return json({uploaded:true,id,storage:"cloudflare-r2",sizeBytes:file.size});
-  }catch{return json({error:"Cloud asset upload failed. Check the R2 binding and try again."},503);}
+   const updated=await env.DB.prepare("UPDATE asset_catalogue SET storage_backend=?,storage_key=?,size_bytes=?,mime_type=?,updated_at=? WHERE id=? AND owner_id=?").bind(storageProvider(env),key,file.size,file.type||"application/octet-stream",now(),id,userSubject).run();
+   if(!updated.meta?.changes){await deleteObject(env,key);return json({error:"Asset metadata could not be updated for this account."},409);}
+   return json({uploaded:true,id,storage:storageProvider(env),sizeBytes:file.size});
+  }catch{return json({error:"Cloud asset upload failed. Check the object storage connection and try again."},503);}
  }
  if(isAssetFileRoute&&request.method==="DELETE"){
   if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured yet."},503);
