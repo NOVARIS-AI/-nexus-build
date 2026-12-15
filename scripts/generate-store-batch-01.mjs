@@ -8,8 +8,8 @@ const out=".generated-store-assets";
 await mkdir(out,{recursive:true});
 const C={gold:0xe8b72e,silver:0xbfc8d2,ruby:0xb9233d,emerald:0x15945d,sapphire:0x2865c7,wood:0x87512e,darkWood:0x4c2d1d,iron:0x596675,stone:0x85888d,red:0xd52e42,blue:0x2868d8,parchment:0xdac294,flame:0xff8a22};
 const mat=(color,metalness=0,roughness=.72)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
-function box(g,s,p,c){const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mat(c,c===C.gold||c===C.iron?.55:0));m.position.set(...p);g.add(m);return m;}
-function cylinder(g,r,h,p,c,n=24,top=r){const m=new THREE.Mesh(new THREE.CylinderGeometry(top,r,h,n),mat(c,c===C.gold||c===C.iron?.65:0));m.position.set(...p);g.add(m);return m;}
+function box(g,s,p,c){const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mat(c,(c===C.gold||c===C.iron)?0.55:0));m.position.set(...p);g.add(m);return m;}
+function cylinder(g,r,h,p,c,n=24,top=r){const m=new THREE.Mesh(new THREE.CylinderGeometry(top,r,h,n),mat(c,(c===C.gold||c===C.iron)?0.65:0));m.position.set(...p);g.add(m);return m;}
 function sphere(g,r,p,c,d=2){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,d),mat(c,.08,.3));m.position.set(...p);g.add(m);return m;}
 function cone(g,r,h,p,c,n=12){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),mat(c,.12,.48));m.position.set(...p);g.add(m);return m;}
 function make(id){
