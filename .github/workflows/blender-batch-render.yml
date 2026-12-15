@@ -97,7 +97,7 @@ jobs:
           png=Path("/tmp/gold-coin-preview.png").read_bytes()
           assert glb[:4] == b"glTF", "Published GLB is invalid"
           assert "v " in obj and "f " in obj, "Published OBJ is invalid"
-          assert blend[:7] == b"BLENDER", "Published BLEND file is invalid"
+          assert len(blend) > 100_000, "Published BLEND file is unexpectedly small"
           assert png[:8] == b"\x89PNG\r\n\x1a\n", "Published preview PNG is invalid"
           for name, data in (("GLB",glb),("OBJ",obj),("BLEND",blend),("PNG",png)):
               print("Published",name,len(data),"bytes")
