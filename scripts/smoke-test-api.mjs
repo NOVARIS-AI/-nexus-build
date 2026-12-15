@@ -22,6 +22,11 @@ if (!assetCatalogue.response.ok || !Array.isArray(assetCatalogue.body?.assets) |
   throw new Error(`Asset catalogue check failed (${assetCatalogue.response.status}): ${JSON.stringify(assetCatalogue.body)}`);
 }
 
+const storeCatalogue = await readJson("/api/store/assets");
+if (!storeCatalogue.response.ok || !Array.isArray(storeCatalogue.body?.assets) || Number(storeCatalogue.body.total) !== 15) {
+  throw new Error(`Permanent Store catalogue check failed (${storeCatalogue.response.status}): ${JSON.stringify(storeCatalogue.body)}`);
+}
+
 const missingId = "00000000-0000-4000-8000-000000000000";
 for (const [label, path, init] of [
   ["project list", "/api/projects"],
@@ -36,6 +41,8 @@ for (const [label, path, init] of [
 }
 for (const [label, path, init] of [
   ["asset catalogue invalid identity", "/api/assets?limit=3", { headers: { "Cf-Access-Jwt-Assertion": "invalid-test-token" } }],
+  ["My Library unauthenticated access", "/api/store/library"],
+  ["My Library unauthenticated save", "/api/store/library", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ assetId: "01_gold_coin" }) }],
   ["task listing", "/api/tasks"],
   ["task creation", "/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "anonymous-test", input: "This should be blocked.", engine: "auto" }) }],
   ["asset upload", "/api/assets/upload", { method: "POST" }],
@@ -60,4 +67,4 @@ for (const [label, path, init] of [
 
 console.log("Protected task and generation endpoints correctly reject unauthenticated requests.");
 
-console.log("API smoke tests passed: health, preserved existing NPC catalogue, searchable asset metadata, owner-scoped cloud asset upload/download/delete authentication, revision-history authentication, project authentication, persistent tasks and generated world scene.");
+console.log("API smoke tests passed: health, preserved existing NPC catalogue, permanent 15-item Store catalogue, searchable asset metadata, account-scoped My Library authentication, owner-scoped cloud asset upload/download/delete authentication, revision-history authentication, project authentication, persistent tasks and generated world scene.");
