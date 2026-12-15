@@ -6,6 +6,7 @@ API = os.environ["NEXUS_API_URL"].rstrip("/")
 TOKEN = os.environ["BLENDER_WORKER_TOKEN"]
 POLL_SECONDS = max(2, int(os.getenv("POLL_SECONDS", "5")))
 BLENDER = os.getenv("BLENDER_BIN", "blender")
+RUN_FOR_SECONDS = max(0, int(os.getenv("RUN_FOR_SECONDS", "0")))
 
 def request(path, payload=None):
     data = None if payload is None else json.dumps(payload).encode()
@@ -37,7 +38,8 @@ def run_job(job):
         return artifacts
 
 def main():
-    while True:
+    deadline = time.monotonic() + RUN_FOR_SECONDS if RUN_FOR_SECONDS else None
+    while deadline is None or time.monotonic() < deadline:
         try:
             response = request("/api/internal/blender/jobs/claim", {})
             job = response.get("job")
@@ -60,6 +62,7 @@ def main():
         except Exception as exc:
             print("Worker loop error:", repr(exc), flush=True)
             time.sleep(POLL_SECONDS)
+    print("NEXUS Blender worker time window complete.", flush=True)
 
 if __name__ == "__main__":
     main()

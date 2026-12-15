@@ -1,0 +1,35 @@
+name: NEXUS Cloud Blender renderer
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexus-blender-renderer
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+      - name: Verify Blender runtime
+        run: blender --background --factory-startup --python-expr "import bpy; print('NEXUS Blender', bpy.app.version_string)"
+      - name: Process queued NEXUS production jobs
+        env:
+          NEXUS_API_URL: https://nexus-build.schoolershubit5.workers.dev
+          BASICDEPLOY_ASSET_GATEWAY_TOKEN: ${{ secrets.BASICDEPLOY_ASSET_GATEWAY_TOKEN }}
+          POLL_SECONDS: "4"
+          RUN_FOR_SECONDS: "240"
+        run: |
+          if [ -z "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" ]; then
+            echo "::error::The existing BASICDEPLOY_ASSET_GATEWAY_TOKEN repository secret is required."
+            exit 1
+          fi
+          export BLENDER_WORKER_TOKEN="$(printf 'NEXUS_BLENDER_WORKER_V1:%s' "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" | sha256sum | cut -d' ' -f1)"
+          python3 services/blender-worker/worker.py
