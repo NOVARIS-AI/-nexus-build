@@ -5,4 +5,6 @@ import "./style.css";
 import "./mobile-navigation.css";
 import "./game-studio-theme.css";
 import "./store.css";
+import "./store-batch-01.css";
+import "./store/asset-engine.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
