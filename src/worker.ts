@@ -253,7 +253,19 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
      }
     }
    }
-   return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-object-storage",storage:storageProvider(env)});
+   const assets=[...grouped.values()];
+   const goldCoin=grouped.get("01_gold_coin");
+   if(goldCoin&&!goldCoin.files.length){
+    const root="/store-assets/phase-1/01_gold_coin/";
+    goldCoin.formats=["GLB","OBJ"];
+    goldCoin.files=[
+     {format:"GLB",url:root+"asset.glb",sizeBytes:0,role:"primary"},
+     {format:"OBJ",url:root+"asset.obj",sizeBytes:0,role:"source"}
+    ];
+    goldCoin.preview.modelUrl=root+"asset.glb";
+    goldCoin.preview.imageUrl=root+"preview.png";
+   }
+   return json({assets,total:grouped.size,source:"cloudflare-d1-and-published-blender-assets",storage:storageProvider(env)});
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
  }
  if(isStoreFileRoute&&request.method==="GET"){
