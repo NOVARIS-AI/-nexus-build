@@ -75,7 +75,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -n "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" ]; then
-            WORKER_TOKEN="$(printf 'NEXUS_BLENDER_WORKER_V1:%s' "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" | sha256sum | cut -d' ' -f1)"
+            NORMALIZED_GATEWAY_TOKEN="$(printf '%s' "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            WORKER_TOKEN="$(printf 'NEXUS_BLENDER_WORKER_V1:%s' "$NORMALIZED_GATEWAY_TOKEN" | sha256sum | cut -d' ' -f1)"
             printf '%s' "$WORKER_TOKEN" | npx wrangler secret put BLENDER_WORKER_TOKEN
           else
             echo "::notice::BasicDeploy storage secret is not set; remote Blender jobs will remain queued."
