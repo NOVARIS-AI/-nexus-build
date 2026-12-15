@@ -19,6 +19,15 @@ def add_part(part):
         bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.5, depth=1, location=pos)
     elif shape == "torus":
         bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=12, location=pos)
+    elif shape == "text":
+        bpy.ops.object.text_add(location=pos)
+        text_obj = bpy.context.object
+        text_obj.data.body = str(part.get("text", "N"))[:16]
+        text_obj.data.align_x = "CENTER"
+        text_obj.data.align_y = "CENTER"
+        text_obj.data.extrude = .035
+        text_obj.data.bevel_depth = .006
+        bpy.ops.object.convert(target="MESH")
     else:
         raise ValueError("Unsupported primitive: " + str(shape))
     obj = bpy.context.object
@@ -35,7 +44,7 @@ def add_part(part):
     bsdf.inputs["Roughness"].default_value = float(part.get("roughness", .55))
     obj.data.materials.append(mat)
     bevel = obj.modifiers.new("Production edge bevel", "BEVEL")
-    bevel.width = .025
+    bevel.width = min(.025, max(.001, min(obj.scale) * .15))
     bevel.segments = 3
     obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return obj

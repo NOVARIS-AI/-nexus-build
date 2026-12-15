@@ -25,3 +25,9 @@ The repository includes `.github/workflows/blender-render.yml`, which runs on a 
 The renderer reuses the existing `BASICDEPLOY_ASSET_GATEWAY_TOKEN` repository secret. Both workflows derive a separate domain-scoped SHA-256 worker credential from it; the deployment workflow stores that derived value as a Cloudflare Worker secret, while the scheduled renderer derives the same value at runtime. No additional credential needs to be added. Never put either token in source code, logs, or the phone UI.
 
 The hosted runner is ephemeral and schedule-based, not a permanently running GPU service. It is suitable for the current low-volume Phase 1 prop workflow; heavier scenes may need a dedicated compute host.
+
+## Batch publishing through Cloudflare Pages
+
+The hosted runner cannot always call the Cloudflare Worker or BasicDeploy public gateway directly because Cloudflare may reject shared runner egress IPs. For fixed production batches, NEXUS therefore renders Blender assets on the hosted runner, commits the generated binaries into `public/store-assets`, then deploys the built static files with Wrangler from the same workflow. The Store catalogue serves those published GLB/OBJ files through the existing static asset binding.
+
+The first plan is `batch-plans/01_gold_coin.json`. The scene renderer supports safe primitive parts plus bounded embossed text for coin crests. New plan files can be added to this folder and the batch workflow will render them when the Cloudflare deployment workflow completes successfully.

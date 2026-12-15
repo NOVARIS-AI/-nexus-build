@@ -229,7 +229,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
  if(url.pathname==="/api/store/assets"&&request.method==="GET"){
   try{
    const rows=await env.DB.prepare("SELECT a.id,a.name,a.prompt,a.category,a.kind,a.formats_json,a.display_color,a.license,a.tags_json,a.model,a.published,f.format,f.mime_type,f.size_bytes FROM asset_catalogue a LEFT JOIN store_asset_files f ON f.asset_id=a.id WHERE a.owner_id='legacy-shared' AND a.published=1 ORDER BY a.category,a.name").all<{id:string;name:string;prompt:string;category:string;kind:string;formats_json:string;display_color:string;license:string;tags_json:string;model:string;published:number;format:string|null;mime_type:string|null;size_bytes:number|null}>();
-   const grouped=new Map<string,{id:string;name:string;description:string;category:string;kind:string;formats:string[];files:{format:string;url:string;sizeBytes:number;role:string}[];preview:{modelUrl?:string};licence:string;tags:string[];displayColor:string;model:string}>();
+   const grouped=new Map<string,{id:string;name:string;description:string;category:string;kind:string;formats:string[];files:{format:string;url:string;sizeBytes:number;role:string}[];preview:{modelUrl?:string;imageUrl?:string};licence:string;tags:string[];displayColor:string;model:string}>();
    for(const row of rows.results??[]){
     let asset=grouped.get(row.id);
     if(!asset){
@@ -253,7 +253,19 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
      }
     }
    }
-   return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-object-storage",storage:storageProvider(env)});
+   const assets=[...grouped.values()];
+   const goldCoin=grouped.get("01_gold_coin");
+   if(goldCoin&&!goldCoin.files.length){
+    const root="/store-assets/phase-1/01_gold_coin/";
+    goldCoin.formats=["GLB","OBJ"];
+    goldCoin.files=[
+     {format:"GLB",url:root+"asset.glb",sizeBytes:0,role:"primary"},
+     {format:"OBJ",url:root+"asset.obj",sizeBytes:0,role:"source"}
+    ];
+    goldCoin.preview.modelUrl=root+"asset.glb";
+    goldCoin.preview.imageUrl=root+"preview.png";
+   }
+   return json({assets,total:grouped.size,source:"cloudflare-d1-and-published-blender-assets",storage:storageProvider(env)});
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
  }
  if(isStoreFileRoute&&request.method==="GET"){
