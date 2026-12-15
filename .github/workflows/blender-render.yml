@@ -36,5 +36,5 @@ jobs:
             echo "::error::The existing BASICDEPLOY_ASSET_GATEWAY_TOKEN repository secret is required."
             exit 1
           fi
-          export NEXUS_API_TOKEN="$(printf '%s' "$NEXUS_API_TOKEN" | tr -d '\\r\\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          export NEXUS_API_TOKEN="$(printf '%s' "$NEXUS_API_TOKEN" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
           python3 services/blender-worker/worker.py
