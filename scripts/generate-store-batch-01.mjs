@@ -4,6 +4,12 @@ import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
 
+class NodeFileReader {
+ result = null; onloadend = null; onerror = null;
+ readAsArrayBuffer(blob) { blob.arrayBuffer().then(value=>{this.result=value;this.onloadend?.({target:this});}).catch(error=>this.onerror?.(error)); }
+ readAsDataURL(blob) { blob.arrayBuffer().then(value=>{this.result="data:"+(blob.type||"application/octet-stream")+";base64,"+Buffer.from(value).toString("base64");this.onloadend?.({target:this});}).catch(error=>this.onerror?.(error)); }
+}
+globalThis.FileReader ??= NodeFileReader;
 const out=".generated-store-assets";
 await mkdir(out,{recursive:true});
 const C={gold:0xe8b72e,silver:0xbfc8d2,ruby:0xb9233d,emerald:0x15945d,sapphire:0x2865c7,wood:0x87512e,darkWood:0x4c2d1d,iron:0x596675,stone:0x85888d,red:0xd52e42,blue:0x2868d8,parchment:0xdac294,flame:0xff8a22};
