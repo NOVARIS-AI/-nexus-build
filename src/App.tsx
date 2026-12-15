@@ -70,7 +70,8 @@ export default function App() {
     if (page === "projects") return <ProjectManager prompt={prompt} onLoadPrompt={value => { setPrompt(value); setPage("director"); }} onSelectProject={setCurrentProject}/>;
     if (page === "world") return <SceneEditor project={currentProject} onProjectUpdated={setCurrentProject}/>;
     if (page === "npcs") return <NPCLibrary selectedNpc={selectedNpc} onBack={() => setPage("library")}/>;
-    if (page === "library") return <PopulationLibrary onPreview={npc => { setSelectedNpc(npc); setPage("npcs"); }}/>;\n    if (page === "store") return <StorePage onOpenCharacters={() => setPage("library")} />;
+    if (page === "library") return <PopulationLibrary onPreview={npc => { setSelectedNpc(npc); setPage("npcs"); }}/>;
+    if (page === "store") return <StorePage onOpenCharacters={() => setPage("library")} />;
     if (page === "gameplay") return <GameplayStudio project={currentProject} onProjectUpdated={setCurrentProject}/>;
     if (page === "2d") return <TwoDStudio project={currentProject} onProjectUpdated={setCurrentProject}/>;
     return <ToolchainStudio project={currentProject}/>;
