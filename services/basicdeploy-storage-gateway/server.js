@@ -4,8 +4,9 @@ import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, Delete
 
 const required = ["S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET", "NEXUS_STORAGE_GATEWAY_TOKEN"];
 for (const name of required) if (!process.env[name]) throw new Error("Missing required environment variable: " + name);
-const token = Buffer.from(process.env.NEXUS_STORAGE_GATEWAY_TOKEN);
-const blenderWorkerToken = createHash("sha256").update("NEXUS_BLENDER_WORKER_V1:" + process.env.NEXUS_STORAGE_GATEWAY_TOKEN).digest("hex");
+const gatewayToken = process.env.NEXUS_STORAGE_GATEWAY_TOKEN.trim();
+const token = Buffer.from(gatewayToken);
+const blenderWorkerToken = createHash("sha256").update("NEXUS_BLENDER_WORKER_V1:" + gatewayToken).digest("hex");
 const maxBytes = 26 * 1024 * 1024;
 const s3 = new S3Client({
   endpoint: process.env.S3_ENDPOINT,
