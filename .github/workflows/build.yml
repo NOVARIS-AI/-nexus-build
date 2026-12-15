@@ -21,4 +21,6 @@ jobs:
         run: npm run check:migrations
         env:
           MIGRATION_BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
+      - name: Run engine, store and game-rule tests
+        run: npm test
       - run: npm run build

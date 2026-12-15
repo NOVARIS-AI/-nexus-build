@@ -1,6 +1,9 @@
 import { verifyCloudflareAccess } from "./lib/accessAuth";
 import { createFallbackBlueprint, chooseEngine, chooseProcessingMode, validateBlueprint, type EngineId, type GameBlueprint } from "./lib/nexusCore";
 import { createFallbackWorld, sanitizeWorldObjects, validateWorldPlan, type WorldBiome } from "./lib/worldGeneration";
+import { starterLibrary, searchStore } from "./lib/store/library";
+import { planLocally, validateComposePlan, type ComposePlan } from "./lib/store/compose";
+import { STORE_CATEGORIES } from "./lib/store/types";
 interface D1Result<T = Record<string, unknown>> { results?: T[]; success: boolean; meta?: { changes?: number }; }
 interface D1Statement { bind(...values: unknown[]): D1Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<D1Result<T>>; run(): Promise<D1Result>; }
 interface D1Database { prepare(query: string): D1Statement; batch(statements: D1Statement[]): Promise<D1Result[]>; }
@@ -102,6 +105,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   (url.pathname==="/api/npcs/generate"&&request.method==="POST")||
   (url.pathname==="/api/world/generate"&&request.method==="POST")||
   (url.pathname==="/api/director/plan"&&request.method==="POST")||
+  (url.pathname==="/api/store/compose"&&request.method==="POST")||
   (url.pathname==="/api/director/revisions"&&request.method==="POST")||
   (url.pathname.startsWith("/api/npcs/")&&url.pathname.endsWith("/character")&&request.method==="PUT");
  if(isProjectRoute||isTaskRoute||isProtectedWrite||isDirectorRevisionRoute||isAssetFileRoute||isAssetVersionRoute){
@@ -425,6 +429,31 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
    await env.DB.prepare("DELETE FROM blueprint_revisions WHERE owner_id=? AND id NOT IN (SELECT id FROM blueprint_revisions WHERE owner_id=? ORDER BY created_at DESC LIMIT 50)").bind(userSubject,userSubject).run();
    return json({revision:{id,taskId,title:blueprint.title,blueprint,createdAt:stamp}},201);
   }catch{return json({error:"Could not save blueprint revision. Apply migration 0010 and retry."},503);}
+ }
+ if(url.pathname==="/api/store/compose"&&request.method==="POST"){
+  let body:{description?:string};
+  try{body=await request.json();}catch{return json({error:"Send a valid game description."},400);}
+  const description=(body.description??"").trim().slice(0,1500);
+  if(description.length<8)return json({error:"Describe what you want in at least 8 characters."},400);
+  const library=starterLibrary();
+  let plan:ComposePlan|null=null,source="local-fallback",notes:string[]=[];
+  try{
+   // Show the model the part of the store most relevant to this request, plus a few of everything else.
+   const picked=new Map(searchStore(library,description,{limit:70}).map(i=>[i.id,i]));
+   for(const c of STORE_CATEGORIES)for(const i of searchStore(library,"",{category:c.id,limit:3}))picked.set(i.id,i);
+   const catalog=[...picked.values()].map(i=>i.id+" | "+i.name+" | "+i.category+" | "+i.tags.slice(0,4).join(",")+(i.behavior?" | behavior:"+i.behavior:"")).join("\n");
+   const instruction="You design game scenes by choosing items from a store. Return ONLY JSON: {title, lighting:'day'|'sunset'|'night', placements:[{itemId, count, zone, edit?:{tint?:'#RRGGBB', scale?:0.3-3, rename?, behavior?:'wander'|'collectible'|'goal'|'none'}}], creates:[{name, category, description, count, zone, behavior?, parts:[{shape, position:[x,y,z], scale:[x,y,z], rotation:[x,y,z], color:'#RRGGBB'}]}]}. "+
+    "Rules: use itemId values from the catalog exactly. Prefer reusing store items; use edit to recolour or resize an item to fit the request; use creates ONLY for something no catalog item can stand in for. zone is one of road (tiles in a line), roadside (buildings and props along a road), onroad (vehicles on a road), scatter, center, edge, ring. Use 8 to 22 placements, counts 1 to 12. "+
+    "For creates: 4 to 16 parts; shape is box|sphere|cylinder|cone|torus|plane; position is the part's centre with the item's lowest point at y=0; base sizes at scale 1 are box 1x1x1, sphere diameter 1.3, cylinder radius 0.55 height 1.2, cone radius 0.7 height 1.4, so for a box of real size w,h,d set scale [w,h,d]. Keep an item within 8 units. Include collectibles and one goal when the request describes a game with objectives.";
+   const generated=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:instruction},{role:"user",content:"Store catalog (id | name | category | tags):\n"+catalog+"\n\nRequest: "+description}],max_tokens:2200,temperature:.35});
+   const raw=(generated.response??"").trim(),start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+   if(start>=0&&end>start){
+    const checked=validateComposePlan(JSON.parse(raw.slice(start,end+1)),library);
+    if(checked.plan&&checked.plan.placements.length+checked.plan.creates.length>=3){plan=checked.plan;source="workers-ai";notes=checked.notes;}
+   }
+  }catch{}
+  if(!plan){const local=planLocally(description,library);plan=local.plan;notes=local.notes;}
+  return json({plan,source,notes,aiAvailable:Boolean(env.AI)});
  }
  if(url.pathname==="/api/director/plan"&&request.method==="POST"){
   let body:{prompt?:string;engine?:EngineId;refinement?:string;refinementTarget?:string;existingBlueprint?:unknown};

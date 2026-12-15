@@ -1,5 +1,5 @@
 export type SceneKind="building"|"tree"|"road"|"car"|"cube"|"sphere"|"cylinder"|"cone"|"torus"|"plane";
-export type SceneObject={id:string;name:string;kind:SceneKind;position:[number,number,number];rotation:[number,number,number];scale:[number,number,number];color:string};
+export type SceneObject={id:string;name:string;kind:SceneKind;position:[number,number,number];rotation:[number,number,number];scale:[number,number,number];color:string;group?:string;behavior?:"wander"|"collectible"|"goal"};
 export type WorldBiome="city"|"village"|"fantasy"|"forest"|"desert"|"sci-fi";
 export type WorldPlan={version:1;name:string;biome:WorldBiome;description:string;objects:SceneObject[];spawnPoint:[number,number,number];lighting:"day"|"sunset"|"night";generatedAt:string};
 const colors:Record<WorldBiome,string[]>={city:["#b77b5b","#d3a66d","#738b9c","#8d6f65"],village:["#b78d63","#d7b879","#8b9d72"],fantasy:["#8d77b8","#b58cce","#667f9b"],forest:["#547b58","#8b9d62","#78634b"],desert:["#d8a65f","#b97848","#d9c18b"],"sci-fi":["#547e9b","#7967a8","#5a9d9b"]};

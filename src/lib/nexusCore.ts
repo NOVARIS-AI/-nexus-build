@@ -1,9 +1,9 @@
 export type EngineId = "auto" | "three" | "godot";
 export type EngineCapability = "web-preview" | "scene-editing" | "physics" | "export" | "mobile";
-export type EngineRegistration = { id: Exclude<EngineId,"auto">; name:string; status:"active"|"planned"; role:string; capabilities:EngineCapability[]; notes:string };
+export type EngineRegistration = { id: Exclude<EngineId,"auto">; name:string; status:"active"|"experimental"|"planned"; role:string; capabilities:EngineCapability[]; notes:string };
 export const ENGINE_REGISTRY:EngineRegistration[]=[
  {id:"three",name:"Three.js",status:"active",role:"Interactive browser preview and scene editing",capabilities:["web-preview","scene-editing","physics","mobile"],notes:"Current live 3D preview engine. Browser physics and gameplay systems are being expanded."},
- {id:"godot",name:"Godot",status:"planned",role:"Standalone game runtime and export target",capabilities:["physics","export","mobile"],notes:"Planned adapter. Projects remain portable and are not locked to one engine."}
+ {id:"godot",name:"Godot",status:"experimental",role:"Real game engine: standalone runtime and export target",capabilities:["physics","export","mobile"],notes:"Experimental exporter: the World Editor scene downloads as a Godot 4.3+ project with a walkable player. Gameplay systems, imported models and animation are not exported yet."}
 ];
 export type GameBlueprint={
  version:1; title:string; genre:string; camera:string; targetPlatform:string; summary:string;
