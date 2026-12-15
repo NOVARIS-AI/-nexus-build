@@ -7,7 +7,7 @@ interface D1Database { prepare(query: string): D1Statement; batch(statements: D1
 interface WorkersAI { run(model:string,input:Record<string,unknown>):Promise<{response?:string;image?:string}>; }
 interface R2AssetObject { body: ReadableStream<Uint8Array>; httpMetadata?: { contentType?: string }; }
 interface R2AssetBucket { put(key:string,value:ArrayBuffer,options?:{httpMetadata?:{contentType?:string};customMetadata?:Record<string,string>}):Promise<unknown>; get(key:string):Promise<R2AssetObject|null>; head(key:string):Promise<{httpMetadata?:{contentType?:string}}|null>; delete(key:string):Promise<void>; }
-interface Env { DB: D1Database; AI: WorkersAI; ASSETS: { fetch(request: Request): Promise<Response> }; ASSET_BUCKET?: R2AssetBucket; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; NPC_CREATION_ENABLED?: string; }
+interface Env { DB: D1Database; AI: WorkersAI; ASSETS: { fetch(request: Request): Promise<Response> }; ASSET_BUCKET?: R2AssetBucket; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; NPC_CREATION_ENABLED?: string; BLENDER_WORKER_TOKEN?: string; }
 const firstNames=["Amina","Ayo","Bisi","Chika","Dami","Efe","Emeka","Faruq","Fola","Hadiza","Ife","Ikenna","Jide","Kelechi","Lara","Mariam","Nneka","Obinna","Ola","Olu","Onyeka","Sade","Tari","Tobi","Uche","Zainab","Ada","Boma","Chinwe","David","Ejiro","Farida","Gbenga","Hauwa","Ini","Jumoke","Kemi","Lekan","Moyo","Ngozi","Oghene","Rita","Seyi","Temi","Umar","Yemi","Zara","Abiola","Blessing","Chinedu","Daniel","Esther","Femi","Grace","Ibrahim","Joy","Kunle","Musa","Nana","Peter","Samuel","Tunde"];
 const surnames=["Adebayo","Adeyemi","Afolabi","Agu","Akande","Anyanwu","Balogun","Bello","Chukwu","Danjuma","Eze","Ezeani","Falana","Garba","Ibrahim","Idris","Iheanacho","Johnson","Kalu","Lawal","Musa","Nwosu","Obi","Okafor","Okeke","Okoro","Oladipo","Olawale","Osei","Sani","Soyinka","Udo","Usman","Yakubu","Yusuf","Abubakar","Akinyemi","Bakare","Duru","Etim","Iroko","Jatau","Kehinde","Mordi","Nwachukwu","Ojo","Oni","Salami"];
 const roles=["Shopkeeper","Teacher","Student","Nurse","Doctor","Mechanic","Bus driver","Food vendor","Tailor","Artist","Musician","Farmer","Security officer","Cleaner","Engineer","Photographer","Hair stylist","Barber","Electrician","Plumber","Delivery rider","Market trader","Chef","Builder","Librarian","Journalist","Designer","Gardener","Receptionist","Community volunteer"];
@@ -99,7 +99,9 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   const assetVersionParts=assetVersionPath.split("/");
   const assetVersionId=assetVersionParts.length===2&&assetVersionParts[1]==="versions"&&/^[a-zA-Z0-9_-]{1,100}$/.test(assetVersionParts[0])?assetVersionParts[0]:"";
   const isAssetVersionRoute=Boolean(assetVersionId);
+ const isBlenderJobRead=url.pathname.startsWith("/api/blender/jobs/")&&request.method==="GET";
  const isProtectedWrite=
+  (url.pathname==="/api/blender/jobs"&&request.method==="POST")||isBlenderJobRead||
   (url.pathname==="/api/assets/register"&&request.method==="POST")||
   (url.pathname==="/api/assets/upload"&&request.method==="POST")||
   (isAssetFileRoute&&request.method==="DELETE")||
@@ -126,6 +128,91 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   const identity=await verifyCloudflareAccess(request,env.ACCESS_TEAM_DOMAIN,env.ACCESS_AUD);
   if(!identity)return json({error:"Authentication required. Sign in through Cloudflare Access."},401);
   userSubject=identity.subject;
+ }
+ if(url.pathname.startsWith("/api/internal/blender/jobs/")){
+  const supplied=request.headers.get("authorization")??"";
+  if(!env.BLENDER_WORKER_TOKEN||supplied!=="Bearer "+env.BLENDER_WORKER_TOKEN)return json({error:"Worker authentication failed."},401);
+  if(url.pathname==="/api/internal/blender/jobs/claim"&&request.method==="POST"){
+   try{
+    const row=await env.DB.prepare("SELECT id,asset_id,prompt,plan_json FROM blender_production_jobs WHERE status='queued' ORDER BY created_at LIMIT 1").first<{id:string;asset_id:string|null;prompt:string;plan_json:string}>();
+    if(!row)return json({job:null});
+    const claimed=await env.DB.prepare("UPDATE blender_production_jobs SET status='running',updated_at=? WHERE id=? AND status='queued'").bind(now(),row.id).run();
+    if((claimed.meta?.changes??0)!==1)return json({job:null});
+    return json({job:{id:row.id,assetId:row.asset_id,prompt:row.prompt,plan:JSON.parse(row.plan_json)}});
+   }catch{return json({error:"Could not claim a Blender production job."},503);}
+  }
+  if(url.pathname==="/api/internal/blender/jobs/complete"&&request.method==="POST"){
+   let body:any;try{body=await request.json();}catch{return json({error:"Invalid completion payload."},400);}
+   const id=typeof body.jobId==="string"?body.jobId:"";
+   const job=await env.DB.prepare("SELECT id,owner_id,asset_id,plan_json,prompt FROM blender_production_jobs WHERE id=? AND status='running'").bind(id).first<{id:string;owner_id:string;asset_id:string;plan_json:string;prompt:string}>();
+   if(!job)return json({error:"Running job not found."},404);
+   if(body.status==="failed"){
+    const message=String(body.error??"Blender production failed.").slice(0,800);
+    await env.DB.prepare("UPDATE blender_production_jobs SET status='failed',error=?,updated_at=? WHERE id=?").bind(message,now(),id).run();
+    return json({jobId:id,status:"failed"});
+   }
+   if(body.status!=="completed"||!body.artifacts||!env.ASSET_BUCKET){
+    const message=!env.ASSET_BUCKET?"Blender rendered, but Store publishing is waiting for the Cloudflare R2 ASSET_BUCKET binding.":"Invalid Blender artifact package.";
+    await env.DB.prepare("UPDATE blender_production_jobs SET status='failed',error=?,updated_at=? WHERE id=?").bind(message,now(),id).run();
+    return json({error:message},503);
+   }
+   try{
+    const plan=JSON.parse(job.plan_json) as {name?:string;description?:string};
+    const decode=(value:unknown,max:number)=>{if(typeof value!=="string"||value.length<100||value.length>max*1.4)throw new Error("Invalid or oversized Blender artifact.");const raw=atob(value);if(raw.length>max)throw new Error("Blender artifact exceeds the size limit.");const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;};
+    const glb=decode(body.artifacts["asset.glb"],18*1024*1024),obj=decode(body.artifacts["asset.obj"],18*1024*1024);
+    const blend=typeof body.artifacts["asset.blend"]==="string"?decode(body.artifacts["asset.blend"],18*1024*1024):null;
+    const preview=typeof body.artifacts["preview.png"]==="string"?decode(body.artifacts["preview.png"],8*1024*1024):null;
+    const assetId=job.asset_id;
+    const glbKey="store/batch-01/"+assetId+".glb",objKey="store/batch-01/"+assetId+".obj";
+    await env.ASSET_BUCKET.put(glbKey,glb.buffer as ArrayBuffer,{httpMetadata:{contentType:"model/gltf-binary"}});
+    await env.ASSET_BUCKET.put(objKey,obj.buffer as ArrayBuffer,{httpMetadata:{contentType:"text/plain"}});
+    if(blend)await env.ASSET_BUCKET.put("store/blender/"+assetId+".blend",blend.buffer as ArrayBuffer,{httpMetadata:{contentType:"application/octet-stream"}});
+    if(preview)await env.ASSET_BUCKET.put("store/blender/"+assetId+".png",preview.buffer as ArrayBuffer,{httpMetadata:{contentType:"image/png"}});
+    await env.DB.prepare("UPDATE asset_catalogue SET name=?,prompt=?,model=?,size_bytes=?,mime_type='model/gltf-binary',updated_at=? WHERE id=? AND owner_id='legacy-shared'").bind(
+     String(plan.name??"Blender Production Asset").slice(0,100),String(plan.description??job.prompt).slice(0,2000),"Blender · NEXUS AI production",glb.byteLength,now(),assetId).run();
+    await env.DB.prepare("INSERT OR REPLACE INTO store_asset_files (asset_id,format,storage_key,mime_type,size_bytes,role) VALUES (?,?,?,?,?,?)").bind(assetId,"GLB",glbKey,"model/gltf-binary",glb.byteLength,"primary").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO store_asset_files (asset_id,format,storage_key,mime_type,size_bytes,role) VALUES (?,?,?,?,?,?)").bind(assetId,"OBJ",objKey,"text/plain",obj.byteLength,"source").run();
+    await env.DB.prepare("UPDATE blender_production_jobs SET status='completed',result_json=?,updated_at=? WHERE id=?").bind(JSON.stringify({assetId,formats:["GLB","OBJ"],blendStored:Boolean(blend),previewStored:Boolean(preview),engine:"Blender"}),now(),id).run();
+    return json({jobId:id,status:"completed",assetId,formats:["GLB","OBJ"]});
+   }catch(error){
+    const message=error instanceof Error?error.message:"Could not publish Blender output.";
+    await env.DB.prepare("UPDATE blender_production_jobs SET status='failed',error=?,updated_at=? WHERE id=?").bind(message.slice(0,800),now(),id).run();
+    return json({error:"Blender output could not be validated or published."},503);
+   }
+  }
+  return json({error:"Blender worker route not found."},404);
+ }
+ if(url.pathname==="/api/blender/jobs"&&request.method==="POST"){
+  let body:any;try{body=await request.json();}catch{return json({error:"Send a valid production brief."},400);}
+  const prompt=typeof body.prompt==="string"?body.prompt.trim().slice(0,1200):"";
+  const assetId=typeof body.assetId==="string"?body.assetId.trim():"";
+  if(prompt.length<12)return json({error:"Describe the asset in at least 12 characters."},400);
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(assetId))return json({error:"Choose an existing Store asset ID for this production job."},400);
+  try{
+   const asset=await env.DB.prepare("SELECT id FROM asset_catalogue WHERE id=? AND owner_id='legacy-shared' AND published=1").bind(assetId).first<{id:string}>();
+   if(!asset)return json({error:"That asset is not in the published Store catalogue."},404);
+   const instruction="Design a production-ready stylized game prop for Blender. Return ONLY JSON with name, description, parts. parts must contain 3–30 parts. Each part has name, shape (box, sphere, cylinder, cone, torus), position [x,y,z], scale [x,y,z], color (#RRGGBB), optional rotation [x,y,z], metallic (0–1), roughness (0–1). Use deliberate proportions, layered details, grounded placement, coherent materials and an attractive silhouette. Keep dimensions and positions within +/-4 units. User brief: "+prompt;
+   const generated=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:"You are a senior 3D asset art director. Output strict JSON only. No markdown or executable code."},{role:"user",content:instruction}],max_tokens:2200,temperature:.3});
+   const raw=(generated.response??"").trim(),start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+   if(start<0||end<=start)throw new Error("AI returned an unreadable production plan.");
+   const plan=JSON.parse(raw.slice(start,end+1));
+   if(!Array.isArray(plan.parts)||plan.parts.length<3||plan.parts.length>30)throw new Error("AI plan did not pass the geometry part-count check.");
+   const shapes=new Set(["box","sphere","cylinder","cone","torus"]);
+   for(const part of plan.parts){
+    if(!part||!shapes.has(part.shape)||!Array.isArray(part.position)||part.position.length!==3||!Array.isArray(part.scale)||part.scale.length!==3||!/^#[0-9a-fA-F]{6}$/.test(part.color??""))throw new Error("AI plan contains an unsupported or malformed geometry part.");
+    for(const v of [...part.position,...part.scale])if(!Number.isFinite(v)||Math.abs(v)>8)throw new Error("AI plan contains out-of-bounds geometry.");
+   }
+   const id="blender-"+crypto.randomUUID(),stamp=now();
+   await env.DB.prepare("INSERT INTO blender_production_jobs (id,owner_id,status,prompt,asset_id,plan_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").bind(id,userSubject,"queued",prompt,assetId,JSON.stringify(plan),stamp,stamp).run();
+   return json({job:{id,status:"queued",assetId,assetName:String(plan.name??"Production asset"),engine:"Blender"}},201);
+  }catch(error){return json({error:error instanceof Error?error.message:"Could not prepare the Blender production job."},503);}
+ }
+ if(isBlenderJobRead){
+  const id=url.pathname.slice("/api/blender/jobs/".length);
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))return json({error:"Invalid Blender job ID."},400);
+  const job=await env.DB.prepare("SELECT id,status,asset_id,error,result_json,created_at,updated_at FROM blender_production_jobs WHERE id=? AND owner_id=?").bind(id,userSubject).first<{id:string;status:string;asset_id:string;error:string|null;result_json:string|null;created_at:string;updated_at:string}>();
+  if(!job)return json({error:"Blender production job not found."},404);
+  return json({job:{id:job.id,status:job.status,assetId:job.asset_id,error:job.error,result:job.result_json?JSON.parse(job.result_json):null,createdAt:job.created_at,updatedAt:job.updated_at}});
  }
  if(url.pathname==="/api/health"&&request.method==="GET"){
   try{
