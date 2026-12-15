@@ -22,6 +22,6 @@ The first production brief is the Phase 1 Gold Coin. The AI supplies its scene p
 
 The repository includes `.github/workflows/blender-render.yml`, which runs on a five-minute schedule and can also be started manually from the Actions tab. It installs Blender on a temporary GitHub-hosted Linux runner, processes queued jobs for a bounded window, and exits. This avoids trying to run Blender inside the 256 MB BasicDeploy storage gateway.
 
-Before the first render, add a repository Actions secret named `BLENDER_WORKER_TOKEN` with a long random value. The Cloudflare deployment workflow copies that secret into the Worker as a secret binding; the scheduled renderer uses the same Actions secret to authenticate. Never put the token in source code, logs, or the phone UI.
+The renderer reuses the existing `BASICDEPLOY_ASSET_GATEWAY_TOKEN` repository secret. Both workflows derive a separate domain-scoped SHA-256 worker credential from it; the deployment workflow stores that derived value as a Cloudflare Worker secret, while the scheduled renderer derives the same value at runtime. No additional credential needs to be added. Never put either token in source code, logs, or the phone UI.
 
 The hosted runner is ephemeral and schedule-based, not a permanently running GPU service. It is suitable for the current low-volume Phase 1 prop workflow; heavier scenes may need a dedicated compute host.
