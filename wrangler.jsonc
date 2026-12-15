@@ -3,6 +3,9 @@
   "name": "nexus-build",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-18",
+  "vars": {
+    "BASICDEPLOY_ASSET_GATEWAY_URL": "https://m5blsyzn.basicdeploy.com"
+  },
   "ai": { "binding": "AI" },
   "assets": {
     "directory": "./dist",
