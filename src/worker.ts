@@ -166,9 +166,9 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     const assetId=job.asset_id;
     const glbKey="store/batch-01/"+assetId+".glb",objKey="store/batch-01/"+assetId+".obj";
     await putObject(env,glbKey,glb.buffer as ArrayBuffer,{httpMetadata:{contentType:"model/gltf-binary"}});
-    await env.ASSET_BUCKET.put(objKey,obj.buffer as ArrayBuffer,{httpMetadata:{contentType:"text/plain"}});
-    if(blend)await env.ASSET_BUCKET.put("store/blender/"+assetId+".blend",blend.buffer as ArrayBuffer,{httpMetadata:{contentType:"application/octet-stream"}});
-    if(preview)await env.ASSET_BUCKET.put("store/blender/"+assetId+".png",preview.buffer as ArrayBuffer,{httpMetadata:{contentType:"image/png"}});
+    await putObject(env,objKey,obj.buffer as ArrayBuffer,{httpMetadata:{contentType:"text/plain"}});
+    if(blend)await putObject(env,"store/blender/"+assetId+".blend",blend.buffer as ArrayBuffer,{httpMetadata:{contentType:"application/octet-stream"}});
+    if(preview)await putObject(env,"store/blender/"+assetId+".png",preview.buffer as ArrayBuffer,{httpMetadata:{contentType:"image/png"}});
     await env.DB.prepare("UPDATE asset_catalogue SET name=?,prompt=?,model=?,size_bytes=?,mime_type='model/gltf-binary',updated_at=? WHERE id=? AND owner_id='legacy-shared'").bind(
      String(plan.name??"Blender Production Asset").slice(0,100),String(plan.description??job.prompt).slice(0,2000),"Blender · NEXUS AI production",glb.byteLength,now(),assetId).run();
     await env.DB.prepare("INSERT OR REPLACE INTO store_asset_files (asset_id,format,storage_key,mime_type,size_bytes,role) VALUES (?,?,?,?,?,?)").bind(assetId,"GLB",glbKey,"model/gltf-binary",glb.byteLength,"primary").run();
@@ -251,7 +251,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
  }
  if(isStoreFileRoute&&request.method==="GET"){
-  if(!env.ASSET_BUCKET)return json({error:"Store asset storage is being configured."},503);
+  if(!storageAvailable(env))return json({error:"Store asset storage is being configured."},503);
   try{
    const row=await env.DB.prepare("SELECT a.name,f.storage_key,f.mime_type FROM asset_catalogue a JOIN store_asset_files f ON f.asset_id=a.id WHERE a.id=? AND a.owner_id='legacy-shared' AND a.published=1 AND f.format=?").bind(storeFileId,storeFileFormat).first<{name:string;storage_key:string;mime_type:string}>();
    if(!row)return json({error:"This Store file is not published."},404);
@@ -307,12 +307,12 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   }catch{return json({error:"Asset version history is unavailable."},503);}
  }
  if(isAssetFileRoute&&request.method==="GET"){
-  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
+  if(!storageAvailable(env))return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
   try{
    const id=assetFileId;
    const record=await env.DB.prepare("SELECT name,mime_type,storage_backend,storage_key FROM asset_catalogue WHERE id=? AND owner_id=?").bind(id,userSubject).first<{name:string;mime_type:string;storage_backend:string|null;storage_key:string|null}>();
    if(!record||!["r2","basicdeploy-s3"].includes(record.storage_backend??"")||!record.storage_key)return json({error:"Cloud asset file not found for this account."},404);
-   const object=await env.ASSET_BUCKET.get(record.storage_key);if(!object)return json({error:"Cloud asset binary is missing."},404);
+   const object=await getObject(env,record.storage_key);if(!object)return json({error:"Cloud asset binary is missing."},404);
    const safeName=record.name.replace(/[\\r\\n"]/g,"_").slice(0,140);
    return new Response(object.body,{headers:{"content-type":object.httpMetadata?.contentType??record.mime_type??"application/octet-stream","content-disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(safeName),"cache-control":"private, no-store","x-content-type-options":"nosniff"}});
   }catch{return json({error:"Could not retrieve cloud asset."},503);}
@@ -327,7 +327,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
    const owned=await env.DB.prepare("SELECT id FROM asset_catalogue WHERE id=? AND owner_id=?").bind(id,userSubject).first<{id:string}>();
    if(!owned)return json({error:"Register this asset to your account before uploading its file."},404);
    const key="creator-assets/"+encodeURIComponent(userSubject??"")+"/"+id;
-   await env.ASSET_BUCKET.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type||"application/octet-stream"},customMetadata:{owner:userSubject??"",originalName:file.name.slice(0,140)}});
+   await putObject(env,key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type||"application/octet-stream"},customMetadata:{owner:userSubject??"",originalName:file.name.slice(0,140)}});
    const updated=await env.DB.prepare("UPDATE asset_catalogue SET storage_backend=?,storage_key=?,size_bytes=?,mime_type=?,updated_at=? WHERE id=? AND owner_id=?").bind(storageProvider(env),key,file.size,file.type||"application/octet-stream",now(),id,userSubject).run();
    if(!updated.meta?.changes){await deleteObject(env,key);return json({error:"Asset metadata could not be updated for this account."},409);}
    return json({uploaded:true,id,storage:storageProvider(env),sizeBytes:file.size});
@@ -339,7 +339,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
    const id=assetFileId;
    const record=await env.DB.prepare("SELECT storage_key FROM asset_catalogue WHERE id=? AND owner_id=?").bind(id,userSubject).first<{storage_key:string|null}>();
    if(!record)return json({error:"Asset not found for this account."},404);
-   if(record.storage_key)await env.ASSET_BUCKET.delete(record.storage_key);
+   if(record.storage_key)await deleteObject(env,record.storage_key);
    await env.DB.prepare("UPDATE asset_catalogue SET storage_backend=NULL,storage_key=NULL,updated_at=? WHERE id=? AND owner_id=?").bind(now(),id,userSubject).run();
    return json({deleted:true,id});
   }catch{return json({error:"Could not remove cloud asset file."},503);}
