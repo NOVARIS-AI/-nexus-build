@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/blender-render.yml'
+      - '.github/workflows/deploy-cloudflare.yml'
       - 'services/blender-worker/**'
   schedule:
     - cron: "*/5 * * * *"
