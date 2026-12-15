@@ -318,7 +318,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   }catch{return json({error:"Could not retrieve cloud asset."},503);}
  }
  if(url.pathname==="/api/assets/upload"&&request.method==="POST"){
-  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
+  if(!storageAvailable(env))return json({error:"Cloud asset storage is not configured. Configure either R2 or the BasicDeploy S3 gateway."},503);
   let form:FormData;try{form=await request.formData();}catch{return json({error:"Send a multipart asset file."},400);}
   const id=String(form.get("id")??""),file=form.get("file");
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||!(file instanceof File))return json({error:"A valid asset ID and file are required."},400);
@@ -334,7 +334,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   }catch{return json({error:"Cloud asset upload failed. Check the object storage connection and try again."},503);}
  }
  if(isAssetFileRoute&&request.method==="DELETE"){
-  if(!env.ASSET_BUCKET)return json({error:"Cloud asset storage is not configured yet."},503);
+  if(!storageAvailable(env))return json({error:"Cloud asset storage is not configured yet."},503);
   try{
    const id=assetFileId;
    const record=await env.DB.prepare("SELECT storage_key FROM asset_catalogue WHERE id=? AND owner_id=?").bind(id,userSubject).first<{storage_key:string|null}>();
