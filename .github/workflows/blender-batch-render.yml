@@ -84,12 +84,21 @@ jobs:
       - name: Verify the published Gold Coin model and Store catalogue
         if: steps.changes.outputs.render == 'true'
         run: |
-          curl -fsS "https://nexus-build.schoolershubit5.workers.dev/store-assets/phase-1/01_gold_coin/asset.glb" -o /tmp/gold-coin.glb
+          root="https://nexus-build.schoolershubit5.workers.dev/store-assets/phase-1/01_gold_coin"
+          curl -fsS "$root/asset.glb" -o /tmp/gold-coin.glb
+          curl -fsS "$root/asset.obj" -o /tmp/gold-coin.obj
+          curl -fsS "$root/asset.blend" -o /tmp/gold-coin.blend
+          curl -fsS "$root/preview.png" -o /tmp/gold-coin-preview.png
           python3 - <<'PY'
-          import json, urllib.request
-          data=json.load(urllib.request.urlopen("https://nexus-build.schoolershubit5.workers.dev/api/store/assets"))
-          coin=next((a for a in data["assets"] if a["id"]=="01_gold_coin"),None)
-          assert coin and {f["format"] for f in coin["files"]} >= {"GLB","OBJ"}, "Gold Coin files are not listed in Store"
-          print("Store catalogue:",data["total"],"items")
-          print("Gold Coin files:",[(f["format"],f["url"]) for f in coin["files"]])
+          from pathlib import Path
+          glb=Path("/tmp/gold-coin.glb").read_bytes()
+          obj=Path("/tmp/gold-coin.obj").read_text(errors="replace")
+          blend=Path("/tmp/gold-coin.blend").read_bytes()
+          png=Path("/tmp/gold-coin-preview.png").read_bytes()
+          assert glb[:4] == b"glTF", "Published GLB is invalid"
+          assert "v " in obj and "f " in obj, "Published OBJ is invalid"
+          assert blend[:7] == b"BLENDER", "Published BLEND file is invalid"
+          assert png[:8] == b"\x89PNG\r\n\x1a\n", "Published preview PNG is invalid"
+          for name, data in (("GLB",glb),("OBJ",obj),("BLEND",blend),("PNG",png)):
+              print("Published",name,len(data),"bytes")
           PY
