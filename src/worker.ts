@@ -6,7 +6,7 @@ interface D1Statement { bind(...values: unknown[]): D1Statement; first<T = Recor
 interface D1Database { prepare(query: string): D1Statement; batch(statements: D1Statement[]): Promise<D1Result[]>; }
 interface WorkersAI { run(model:string,input:Record<string,unknown>):Promise<{response?:string;image?:string}>; }
 interface R2AssetObject { body: ReadableStream<Uint8Array>; httpMetadata?: { contentType?: string }; }
-interface R2AssetBucket { put(key:string,value:ArrayBuffer,options?:{httpMetadata?:{contentType?:string};customMetadata?:Record<string,string>}):Promise<unknown>; get(key:string):Promise<R2AssetObject|null>; delete(key:string):Promise<void>; }
+interface R2AssetBucket { put(key:string,value:ArrayBuffer,options?:{httpMetadata?:{contentType?:string};customMetadata?:Record<string,string>}):Promise<unknown>; get(key:string):Promise<R2AssetObject|null>; head(key:string):Promise<{httpMetadata?:{contentType?:string}}|null>; delete(key:string):Promise<void>; }
 interface Env { DB: D1Database; AI: WorkersAI; ASSETS: { fetch(request: Request): Promise<Response> }; ASSET_BUCKET?: R2AssetBucket; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; NPC_CREATION_ENABLED?: string; }
 const firstNames=["Amina","Ayo","Bisi","Chika","Dami","Efe","Emeka","Faruq","Fola","Hadiza","Ife","Ikenna","Jide","Kelechi","Lara","Mariam","Nneka","Obinna","Ola","Olu","Onyeka","Sade","Tari","Tobi","Uche","Zainab","Ada","Boma","Chinwe","David","Ejiro","Farida","Gbenga","Hauwa","Ini","Jumoke","Kemi","Lekan","Moyo","Ngozi","Oghene","Rita","Seyi","Temi","Umar","Yemi","Zara","Abiola","Blessing","Chinedu","Daniel","Esther","Femi","Grace","Ibrahim","Joy","Kunle","Musa","Nana","Peter","Samuel","Tunde"];
 const surnames=["Adebayo","Adeyemi","Afolabi","Agu","Akande","Anyanwu","Balogun","Bello","Chukwu","Danjuma","Eze","Ezeani","Falana","Garba","Ibrahim","Idris","Iheanacho","Johnson","Kalu","Lawal","Musa","Nwosu","Obi","Okafor","Okeke","Okoro","Oladipo","Olawale","Osei","Sani","Soyinka","Udo","Usman","Yakubu","Yusuf","Abubakar","Akinyemi","Bakare","Duru","Etim","Iroko","Jatau","Kehinde","Mordi","Nwachukwu","Ojo","Oni","Salami"];
@@ -149,10 +149,14 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
      asset={id:row.id,name:row.name,description:row.prompt,category:row.category,kind:row.kind,formats,files:[],preview:{},licence:row.license,tags,displayColor:row.display_color,model:row.model};
      grouped.set(row.id,asset);
     }
-    if(row.format){
-     const format=row.format.toUpperCase(),fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
-     asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
-     if(format==="GLB")asset.preview.modelUrl=fileUrl;
+    if(row.format&&env.ASSET_BUCKET){
+     const format=row.format.toUpperCase(),key="store/batch-01/"+row.id+"."+format.toLowerCase();
+     const stored=await env.ASSET_BUCKET.head(key);
+     if(stored){
+      const fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
+      asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
+      if(format==="GLB")asset.preview.modelUrl=fileUrl;
+     }
     }
    }
    return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-r2"});
