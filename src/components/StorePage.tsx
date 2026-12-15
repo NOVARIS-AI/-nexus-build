@@ -15,7 +15,7 @@ const assets = [
   { id:"logic-tools", name:"Gameplay Logic Helpers", type:"Tools", format:"Development tools", tag:"WORKFLOW", price:"FREE", tone:"tools", description:"Reusable workflow helpers for prototyping common gameplay interactions." },
 ];
 
-export default function StorePage({ onOpenCharacters }: { onOpenCharacters: () => void }) {
+export default function StorePage() {
   const [category, setCategory] = useState<Category>("All assets");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<(typeof assets)[number] | null>(null);
@@ -57,7 +57,6 @@ export default function StorePage({ onOpenCharacters }: { onOpenCharacters: () =
       </article>)}</div> : <div className="store-empty"><b>No resources found</b><span>Try another search or choose a different category.</span><button onClick={() => { setQuery(""); setCategory("All assets"); }}>Clear filters</button></div>}
     </section>
 
-    <section className="store-bottom-callout"><div><span className="store-kicker">YOUR CREATOR WORKSPACE</span><h3>Looking for your character collection?</h3><p>Open your existing character library and continue working with your saved character resources.</p></div><button onClick={onOpenCharacters}>Open Character Library ↗</button></section>
 
     {tray.length > 0 && <div className="store-tray"><span><b>{tray.length}</b> {tray.length === 1 ? "resource" : "resources"} in staging tray</span><button onClick={() => setNotice("Your staging tray is ready. Direct project importing will be connected in a later integration step.")}>Review tray ↗</button></div>}
     {notice && <div className="store-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
