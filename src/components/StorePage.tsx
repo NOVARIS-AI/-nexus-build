@@ -45,7 +45,7 @@ export default function StorePage() {
   {selected&&<div className="store-modal-backdrop" role="presentation" onClick={()=>setSelected(null)}><section className="store-detail-modal store-3d-detail" role="dialog" aria-modal="true" aria-labelledby="store-detail-title" onClick={e=>e.stopPropagation()}>
    <button className="store-modal-close" onClick={()=>setSelected(null)} aria-label="Close">×</button><div className="store-detail-viewer"><AssetPreviewEngine asset={{ id: selected.id, name: selected.name, kind: "model3d", modelId: selected.id, files: [] }}/></div>
    <div className="store-detail-copy"><span className="store-kicker">{selected.tag} · BATCH 01</span><h3 id="store-detail-title">{selected.name}</h3><p>{selected.description}</p>
-    <dl><div><dt>Category</dt><dd>{selected.type}</dd></div><div><dt>Formats</dt><dd>GLB · OBJ</dd></div><div><dt>Colour / finish</dt><dd>{selected.color}</dd></div><div><dt>Licence</dt><dd>Pending publisher assignment</dd></div></dl>
+    <dl><div><dt>Category</dt><dd>{selected.type}</dd></div><div><dt>Formats</dt><dd>GLB · OBJ planned</dd></div><div><dt>Colour / finish</dt><dd>{selected.color}</dd></div><div><dt>Licence</dt><dd>Pending publisher assignment</dd></div></dl>
     <button className="store-cta" onClick={()=>{addToLibrary(selected.id);setSelected(null);}}>Add to My Library <span>↗</span></button>
     <small>Interactive procedural 3D preview. Downloadable GLB/OBJ file delivery and persistent library storage are not connected in this step.</small>
    </div>
