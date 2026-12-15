@@ -22,3 +22,8 @@ jobs:
         env:
           MIGRATION_BASE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
       - run: npm run build
+      - name: Verify Batch 01 GLB and OBJ exports
+        run: |
+          npm run store:generate
+          test "$(find .generated-store-assets -maxdepth 1 -name "*.glb" | wc -l)" -eq 15
+          test "$(find .generated-store-assets -maxdepth 1 -name "*.obj" | wc -l)" -eq 15

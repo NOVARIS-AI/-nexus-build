@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "check:migrations": "node scripts/check-migrations.mjs",
     "db:migrate": "wrangler d1 migrations apply nexus-build-db --remote",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "store:generate": "node scripts/generate-store-batch-01.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

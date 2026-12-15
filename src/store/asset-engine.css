@@ -10,3 +10,24 @@
 .asset-engine-code{overflow:auto;margin:0;padding:20px;background:#0d1315;color:#c8d8ce;text-align:left;white-space:pre-wrap;font:12px/1.65 ui-monospace,SFMono-Regular,monospace}
 .asset-engine-font{font-size:clamp(38px,7vw,76px);line-height:1.35}
 .asset-engine-font small{font-size:12px;color:#9aa79f}
+
+.store-account-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;padding:12px 16px;border:1px solid rgba(150,190,165,.18);border-radius:12px;background:rgba(17,26,29,.72);color:#aab8b0;font-size:12px}
+.store-account-bar button{border:1px solid rgba(151,199,171,.38);border-radius:8px;padding:9px 13px;background:#172421;color:#d9f0df;font-weight:700;cursor:pointer}
+.store-loading{padding:22px;text-align:center;color:#aab8b0;font-size:13px}
+.store-downloads{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.store-downloads a{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(151,199,171,.32);border-radius:8px;padding:9px 12px;color:#d9f0df;text-decoration:none;background:#14201c;font-size:12px;font-weight:700}
+.store-downloads a span{font-size:16px}
+.store-cta:disabled{opacity:.55;cursor:not-allowed}
+.store-library-modal{position:relative;width:min(560px,calc(100vw - 28px));max-height:min(80vh,760px);overflow:auto;padding:24px;border:1px solid rgba(151,199,171,.24);border-radius:18px;background:#101719;color:#e9f0eb;box-shadow:0 24px 90px #0009}
+.store-library-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.store-library-head h3{margin:5px 0 0;font-size:25px}
+.store-library-head .store-modal-close{position:static;flex:none}
+.store-library-list{display:grid;gap:8px}
+.store-library-list article{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid rgba(151,199,171,.16);border-radius:10px;background:#151f20}
+.store-library-list article div{display:grid;gap:5px;min-width:0}
+.store-library-list article b{font-size:14px}
+.store-library-list article span{font-size:11px;color:#9eaea5}
+.store-library-list article button{flex:none;border:1px solid rgba(255,130,130,.25);border-radius:7px;background:transparent;color:#ffaaaa;padding:7px 10px;font-size:11px;cursor:pointer}
+.store-library-empty{display:grid;gap:8px;padding:30px 12px;text-align:center;color:#aab8b0}
+.store-library-empty b{color:#e6eee8}
+@media(max-width:560px){.store-account-bar{align-items:flex-start}.store-library-modal{padding:18px}.store-library-list article{align-items:flex-start}}
