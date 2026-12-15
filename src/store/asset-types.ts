@@ -29,4 +29,5 @@ export type AssetPreviewDescriptor = Pick<StoreAssetRecord, "id" | "name" | "kin
   src?: string;
   posterUrl?: string;
   text?: string;
+  preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string };
 };
