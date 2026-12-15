@@ -36,7 +36,7 @@ jobs:
         if: steps.changes.outputs.render == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender python3-numpy
+          sudo apt-get install -y --no-install-recommends blender python3-numpy libegl1 libegl-mesa0 libgl1
       - name: Verify Blender runtime
         if: steps.changes.outputs.render == 'true'
         run: blender --background --factory-startup --python-expr "import bpy, numpy; print('NEXUS Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
