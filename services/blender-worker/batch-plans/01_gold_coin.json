@@ -1,0 +1,509 @@
+{
+  "name": "Gold Coin",
+  "description": "A premium fantasy RPG gold coin with a raised double rim, engraved medallion, embossed N crest, decorative studs and a milled edge.",
+  "parts": [
+    {
+      "name": "Coin body · antique gold",
+      "shape": "cylinder",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.075
+      ],
+      "color": "#A8751F",
+      "metallic": 0.96,
+      "roughness": 0.28
+    },
+    {
+      "name": "Outer raised rim",
+      "shape": "torus",
+      "position": [
+        0,
+        0,
+        0.074
+      ],
+      "scale": [
+        0.39,
+        0.39,
+        0.045
+      ],
+      "color": "#F6C64E",
+      "metallic": 0.98,
+      "roughness": 0.2
+    },
+    {
+      "name": "Recessed face medallion",
+      "shape": "cylinder",
+      "position": [
+        0,
+        0,
+        0.079
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.018
+      ],
+      "color": "#C58A25",
+      "metallic": 0.94,
+      "roughness": 0.25
+    },
+    {
+      "name": "Inner engraved ring",
+      "shape": "torus",
+      "position": [
+        0,
+        0,
+        0.098
+      ],
+      "scale": [
+        0.28,
+        0.28,
+        0.025
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Raised central boss",
+      "shape": "cylinder",
+      "position": [
+        0,
+        0,
+        0.099
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.014
+      ],
+      "color": "#DDAA37",
+      "metallic": 0.97,
+      "roughness": 0.22
+    },
+    {
+      "name": "Embossed N crest",
+      "shape": "text",
+      "text": "N",
+      "position": [
+        0,
+        0,
+        0.113
+      ],
+      "scale": [
+        0.22,
+        0.22,
+        0.22
+      ],
+      "color": "#FFF0B4",
+      "metallic": 0.98,
+      "roughness": 0.16
+    },
+    {
+      "name": "Rim stud 1",
+      "shape": "sphere",
+      "position": [
+        0.35,
+        0,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 2",
+      "shape": "sphere",
+      "position": [
+        0.24748737341529164,
+        0.2474873734152916,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 3",
+      "shape": "sphere",
+      "position": [
+        2.143131898507868e-17,
+        0.35,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 4",
+      "shape": "sphere",
+      "position": [
+        -0.2474873734152916,
+        0.24748737341529164,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 5",
+      "shape": "sphere",
+      "position": [
+        -0.35,
+        4.286263797015736e-17,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 6",
+      "shape": "sphere",
+      "position": [
+        -0.24748737341529167,
+        -0.2474873734152916,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 7",
+      "shape": "sphere",
+      "position": [
+        -6.429395695523604e-17,
+        -0.35,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Rim stud 8",
+      "shape": "sphere",
+      "position": [
+        0.24748737341529156,
+        -0.24748737341529167,
+        0.108
+      ],
+      "scale": [
+        0.026,
+        0.026,
+        0.026
+      ],
+      "color": "#FFE08A",
+      "metallic": 0.98,
+      "roughness": 0.18
+    },
+    {
+      "name": "Milled edge flute 1",
+      "shape": "box",
+      "position": [
+        0.486,
+        0,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 2",
+      "shape": "box",
+      "position": [
+        0.4208883462392372,
+        0.24299999999999997,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        0.5235987755982988
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 3",
+      "shape": "box",
+      "position": [
+        0.24300000000000005,
+        0.42088834623923715,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        1.0471975511965976
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 4",
+      "shape": "box",
+      "position": [
+        2.9758917219280685e-17,
+        0.486,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        1.5707963267948966
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 5",
+      "shape": "box",
+      "position": [
+        -0.24299999999999988,
+        0.4208883462392372,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        2.0943951023931953
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 6",
+      "shape": "box",
+      "position": [
+        -0.4208883462392372,
+        0.24299999999999997,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        2.6179938779914944
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 7",
+      "shape": "box",
+      "position": [
+        -0.486,
+        5.951783443856137e-17,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        3.141592653589793
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 8",
+      "shape": "box",
+      "position": [
+        -0.42088834623923727,
+        -0.24299999999999986,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        3.665191429188092
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 9",
+      "shape": "box",
+      "position": [
+        -0.24300000000000022,
+        -0.42088834623923704,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        4.1887902047863905
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 10",
+      "shape": "box",
+      "position": [
+        -8.927675165784204e-17,
+        -0.486,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        4.71238898038469
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 11",
+      "shape": "box",
+      "position": [
+        0.24300000000000005,
+        -0.42088834623923715,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        5.235987755982989
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    },
+    {
+      "name": "Milled edge flute 12",
+      "shape": "box",
+      "position": [
+        0.42088834623923704,
+        -0.24300000000000022,
+        0
+      ],
+      "scale": [
+        0.012,
+        0.034,
+        0.052
+      ],
+      "rotation": [
+        0,
+        0,
+        5.759586531581287
+      ],
+      "color": "#E8B63F",
+      "metallic": 0.96,
+      "roughness": 0.24
+    }
+  ]
+}
