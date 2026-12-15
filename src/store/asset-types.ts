@@ -20,6 +20,7 @@ export type StoreAssetRecord = {
   licence: string;
   version: number;
   published: boolean;
+  displayColor?: string;
 };
 
 /** Stable catalogue contract. New content is data; the Store shell and renderers stay unchanged. */
