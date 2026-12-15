@@ -4,4 +4,5 @@ import App from "./App";
 import "./style.css";
 import "./mobile-navigation.css";
 import "./game-studio-theme.css";
+import "./store.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
