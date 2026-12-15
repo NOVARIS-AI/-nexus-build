@@ -19,3 +19,7 @@ Every object route requires `Authorization: Bearer <NEXUS_STORAGE_GATEWAY_TOKEN>
 ## Deploy
 
 Install dependencies with `npm install --omit=dev`, then run `npm start`. Keep the container on the Free plan; it can sleep when idle and wakes on the next request. This is an object-storage bridge only, **not** the Blender compute worker.
+
+## Restricted Blender worker relay
+
+The gateway also exposes a fixed-route authenticated relay for the two internal Blender job operations. It accepts only POST requests to the claim and complete paths, checks the existing gateway bearer token, and forwards them to the fixed NEXUS Worker origin using a domain-separated derived credential. It is not a general-purpose URL proxy. This relay allows hosted runners to reach NEXUS even when Cloudflare blocks their shared egress IP ranges.

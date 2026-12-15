@@ -3,7 +3,7 @@ import base64, json, os, subprocess, tempfile, time, urllib.request, urllib.erro
 from pathlib import Path
 
 API = os.environ["NEXUS_API_URL"].rstrip("/")
-TOKEN = os.environ["BLENDER_WORKER_TOKEN"]
+TOKEN = os.getenv("NEXUS_API_TOKEN") or os.environ["BLENDER_WORKER_TOKEN"]
 POLL_SECONDS = max(2, int(os.getenv("POLL_SECONDS", "5")))
 BLENDER = os.getenv("BLENDER_BIN", "blender")
 RUN_FOR_SECONDS = max(0, int(os.getenv("RUN_FOR_SECONDS", "0")))
