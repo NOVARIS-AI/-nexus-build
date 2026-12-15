@@ -7,11 +7,12 @@ import GameplayStudio from "./components/GameplayStudio";
 import CoreFoundationStudio from "./components/CoreFoundationStudio";
 import NPCLibrary from "./components/NPCLibrary";
 import PopulationLibrary from "./components/PopulationLibrary";
+import StorePage from "./components/StorePage";
 import PageErrorBoundary from "./components/PageErrorBoundary";
 import type { Project } from "./api";
 import type { PopulationNpc } from "./lib/npcPopulation";
 
-type Page = "home" | "director" | "projects" | "world" | "npcs" | "library" | "gameplay" | "tools" | "2d";
+type Page = "home" | "director" | "projects" | "world" | "npcs" | "library" | "store" | "gameplay" | "tools" | "2d";
 
 const navigation: { id: Page; label: string; icon: string; group: string }[] = [
   { id: "home", label: "Overview", icon: "⌂", group: "WORKSPACE" },
@@ -19,7 +20,8 @@ const navigation: { id: Page; label: string; icon: string; group: string }[] = [
   { id: "projects", label: "My Projects", icon: "▦", group: "WORKSPACE" },
   { id: "world", label: "World Editor", icon: "◇", group: "CREATE" },
   { id: "npcs", label: "Character Studio", icon: "♙", group: "CREATE" },
-  { id: "library", label: "Character Library", icon: "▤", group: "CREATE" },
+  { id: "library", label: "Character Library", icon: "♙", group: "CREATE" },
+  { id: "store", label: "Store", icon: "▣", group: "CREATE" },
   { id: "gameplay", label: "Gameplay", icon: "▶", group: "CREATE" },
   { id: "tools", label: "Toolchain", icon: "⌘", group: "CREATE" },
   { id: "2d", label: "2D Studio", icon: "▧", group: "CREATE" },
@@ -32,6 +34,7 @@ const pageMeta: Record<Page, { title: string; subtitle: string; eyebrow: string 
   world: { title: "World Editor", subtitle: "Build your environment, place objects and shape the world in 3D.", eyebrow: "SCENE DESIGN" },
   npcs: { title: "Character Studio", subtitle: "Create and customise original humanoid, animal, creature, robot and fantasy character designs.", eyebrow: "UNIVERSAL CHARACTER WORKSHOP" },
   library: { title: "Character Library", subtitle: "Explore an expandable library of character families, species, templates and hybrid visual styles.", eyebrow: "EXPANDABLE CHARACTER DATABASE" },
+  store: { title: "Store", subtitle: "Discover game-ready assets, environments and production resources for your next project.", eyebrow: "NEXUS ASSET MARKETPLACE" },
   gameplay: { title: "Gameplay Lab", subtitle: "Playtest your world, tune missions and manage resident behaviour.", eyebrow: "RUNTIME & SIMULATION" },
   tools: { title: "Production Toolchain", subtitle: "Manage assets, scripts, visual logic and connected creator tools.", eyebrow: "CREATOR UTILITIES" },
   "2d": { title: "2D Game Studio", subtitle: "Design a 2D scene, arrange game objects and test a simple playable prototype.", eyebrow: "2D GAME CREATION" },
@@ -67,7 +70,7 @@ export default function App() {
     if (page === "projects") return <ProjectManager prompt={prompt} onLoadPrompt={value => { setPrompt(value); setPage("director"); }} onSelectProject={setCurrentProject}/>;
     if (page === "world") return <SceneEditor project={currentProject} onProjectUpdated={setCurrentProject}/>;
     if (page === "npcs") return <NPCLibrary selectedNpc={selectedNpc} onBack={() => setPage("library")}/>;
-    if (page === "library") return <PopulationLibrary onPreview={npc => { setSelectedNpc(npc); setPage("npcs"); }}/>;
+    if (page === "library") return <PopulationLibrary onPreview={npc => { setSelectedNpc(npc); setPage("npcs"); }}/>;\n    if (page === "store") return <StorePage onOpenCharacters={() => setPage("library")} />;
     if (page === "gameplay") return <GameplayStudio project={currentProject} onProjectUpdated={setCurrentProject}/>;
     if (page === "2d") return <TwoDStudio project={currentProject} onProjectUpdated={setCurrentProject}/>;
     return <ToolchainStudio project={currentProject}/>;
