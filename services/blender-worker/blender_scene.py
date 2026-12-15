@@ -63,7 +63,10 @@ def main():
         light = bpy.context.object; light.name = name
         light.data.energy = energy; light.data.shape = "DISK"; light.data.size = size
         light.rotation_euler = (Vector((0, 0, .5)) - light.location).to_track_quat("-Z", "Y").to_euler()
-    try:\n        scene.render.engine = "BLENDER_EEVEE_NEXT"\n    except (TypeError, ValueError):\n        scene.render.engine = "BLENDER_EEVEE"
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except (TypeError, ValueError):
+        scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1024; scene.render.resolution_y = 1024
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
