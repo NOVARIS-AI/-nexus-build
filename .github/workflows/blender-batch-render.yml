@@ -20,6 +20,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: true
+          fetch-depth: 0
       - name: Check whether this deployment contains a Blender production plan
         id: changes
         run: |
