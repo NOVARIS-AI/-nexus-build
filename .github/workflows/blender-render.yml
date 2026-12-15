@@ -23,12 +23,13 @@ jobs:
       - name: Process queued NEXUS production jobs
         env:
           NEXUS_API_URL: https://nexus-build.schoolershubit5.workers.dev
-          BLENDER_WORKER_TOKEN: ${{ secrets.BLENDER_WORKER_TOKEN }}
+          BASICDEPLOY_ASSET_GATEWAY_TOKEN: ${{ secrets.BASICDEPLOY_ASSET_GATEWAY_TOKEN }}
           POLL_SECONDS: "4"
           RUN_FOR_SECONDS: "240"
         run: |
-          if [ -z "$BLENDER_WORKER_TOKEN" ]; then
-            echo "::error::Add the BLENDER_WORKER_TOKEN repository secret before enabling Blender rendering."
+          if [ -z "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" ]; then
+            echo "::error::The existing BASICDEPLOY_ASSET_GATEWAY_TOKEN repository secret is required."
             exit 1
           fi
+          export BLENDER_WORKER_TOKEN="$(printf 'NEXUS_BLENDER_WORKER_V1:%s' "$BASICDEPLOY_ASSET_GATEWAY_TOKEN" | sha256sum | cut -d' ' -f1)"
           python3 services/blender-worker/worker.py
