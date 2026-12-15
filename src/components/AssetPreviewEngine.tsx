@@ -13,8 +13,8 @@ type Props = { asset: AssetPreviewDescriptor; compact?: boolean };
 export default function AssetPreviewEngine({ asset, compact = false }: Props) {
   const [text, setText] = useState("");
   const modelHost = useRef<HTMLDivElement>(null);
-  const fileUrl = asset.src || asset.files.find(file => file.role === "primary")?.url || asset.files[0]?.url || "";
-  const modelUrl = asset.files.find(file => file.format.toLowerCase() === "glb" && file.role !== "preview")?.url || fileUrl;
+  const fileUrl = asset.src || asset.preview?.imageUrl || asset.files.find(file => file.role === "primary")?.url || asset.files[0]?.url || "";
+  const modelUrl = asset.preview?.modelUrl || asset.files.find(file => file.format.toLowerCase() === "glb" && file.role !== "preview")?.url || fileUrl;
 
   useEffect(() => {
     if (asset.kind !== "code" && asset.kind !== "document") { setText(""); return; }
@@ -128,7 +128,6 @@ export default function AssetPreviewEngine({ asset, compact = false }: Props) {
 
   if (asset.kind === "model3d") {
     // Existing procedural previews remain the zero-file fallback for the first catalogue batch.
-    if (!modelUrl && asset.modelId) return <StoreModelViewer modelId={asset.modelId} compact={compact} />;
     if (!modelUrl && asset.modelId) return <StoreModelViewer modelId={asset.modelId} compact={compact} />;
     return <div className={compact ? "store-model-viewer compact" : "store-model-viewer"} ref={modelHost} aria-label={asset.name + " 3D preview"}><span className="store-3d-hint">DRAG TO ROTATE · SCROLL TO ZOOM</span></div>;
   }
