@@ -239,11 +239,17 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     }
     if(row.format&&storageAvailable(env)){
      const format=row.format.toUpperCase(),key="store/batch-01/"+row.id+"."+format.toLowerCase();
-     const stored=await headObject(env,key);
-     if(stored){
-      const fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
-      asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
-      if(format==="GLB")asset.preview.modelUrl=fileUrl;
+     // Keep the catalogue available even if an individual object-store check
+     // fails (for example, while the gateway is waking or an old R2 object is absent).
+     try{
+      const stored=await headObject(env,key);
+      if(stored){
+       const fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
+       asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
+       if(format==="GLB")asset.preview.modelUrl=fileUrl;
+      }
+     }catch(error){
+      console.warn("Store object availability check failed for",row.id,format,error instanceof Error?error.message:"unknown error");
      }
     }
    }
