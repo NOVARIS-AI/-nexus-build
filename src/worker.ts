@@ -88,6 +88,13 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   const assetFileId=/^[a-zA-Z0-9_-]{1,100}$/.test(assetFilePath)?assetFilePath:"";
   const assetFileMatch=assetFileId?[url.pathname,assetFileId]:null;
   const isAssetFileRoute=Boolean(assetFileMatch);
+  const storeFileParts=url.pathname.startsWith("/api/store/file/")?url.pathname.slice("/api/store/file/".length).split("/"):[];
+  const storeFileId=storeFileParts.length===2&&/^[a-zA-Z0-9_-]{1,100}$/.test(storeFileParts[0])?storeFileParts[0]:"";
+  const storeFileFormat=storeFileId&&/^(GLB|OBJ)$/i.test(storeFileParts[1])?storeFileParts[1].toUpperCase():"";
+  const isStoreFileRoute=Boolean(storeFileId&&storeFileFormat);
+  const storeLibraryPath=url.pathname==="/api/store/library"?"":url.pathname.startsWith("/api/store/library/")?url.pathname.slice("/api/store/library/".length):null;
+  const storeLibraryAssetId=storeLibraryPath&&/^[a-zA-Z0-9_-]{1,100}$/.test(storeLibraryPath)?storeLibraryPath:"";
+  const isStoreLibraryRoute=storeLibraryPath!==null;
   const assetVersionPath=url.pathname.startsWith("/api/assets/")?url.pathname.slice("/api/assets/".length):"";
   const assetVersionParts=assetVersionPath.split("/");
   const assetVersionId=assetVersionParts.length===2&&assetVersionParts[1]==="versions"&&/^[a-zA-Z0-9_-]{1,100}$/.test(assetVersionParts[0])?assetVersionParts[0]:"";
@@ -97,6 +104,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   (url.pathname==="/api/assets/upload"&&request.method==="POST")||
   (isAssetFileRoute&&request.method==="DELETE")||
   (isAssetVersionRoute&&request.method==="GET")||
+  (isStoreLibraryRoute&&["GET","POST","DELETE"].includes(request.method))||
   (url.pathname==="/api/assets/generate"&&request.method==="POST")||
   (url.pathname==="/api/assets/generate-3d"&&request.method==="POST")||
   (url.pathname==="/api/npcs/generate"&&request.method==="POST")||
@@ -104,7 +112,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   (url.pathname==="/api/director/plan"&&request.method==="POST")||
   (url.pathname==="/api/director/revisions"&&request.method==="POST")||
   (url.pathname.startsWith("/api/npcs/")&&url.pathname.endsWith("/character")&&request.method==="PUT");
- if(isProjectRoute||isTaskRoute||isProtectedWrite||isDirectorRevisionRoute||isAssetFileRoute||isAssetVersionRoute){
+ if(isProjectRoute||isTaskRoute||isProtectedWrite||isDirectorRevisionRoute||isAssetFileRoute||isAssetVersionRoute||isStoreLibraryRoute){
   if(!env.ACCESS_TEAM_DOMAIN||!env.ACCESS_AUD)return json({error:"Cloudflare Access authentication is not configured."},503);
   const identity=await verifyCloudflareAccess(request,env.ACCESS_TEAM_DOMAIN,env.ACCESS_AUD);
   if(!identity)return json({error:"Authentication required. Sign in through Cloudflare Access."},401);
@@ -130,6 +138,60 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
  }
 
 
+ if(url.pathname==="/api/store/assets"&&request.method==="GET"){
+  try{
+   const rows=await env.DB.prepare("SELECT a.id,a.name,a.prompt,a.category,a.kind,a.formats_json,a.display_color,a.license,a.tags_json,a.model,a.published,f.format,f.mime_type,f.size_bytes FROM asset_catalogue a LEFT JOIN store_asset_files f ON f.asset_id=a.id WHERE a.owner_id='legacy-shared' AND a.published=1 ORDER BY a.category,a.name").all<{id:string;name:string;prompt:string;category:string;kind:string;formats_json:string;display_color:string;license:string;tags_json:string;model:string;published:number;format:string|null;mime_type:string|null;size_bytes:number|null}>();
+   const grouped=new Map<string,{id:string;name:string;description:string;category:string;kind:string;formats:string[];files:{format:string;url:string;sizeBytes:number;role:string}[];preview:{modelUrl?:string};licence:string;tags:string[];displayColor:string;model:string}>();
+   for(const row of rows.results??[]){
+    let asset=grouped.get(row.id);
+    if(!asset){
+     let formats:string[]=[],tags:string[]=[];try{formats=JSON.parse(row.formats_json)||[];}catch{}try{tags=JSON.parse(row.tags_json)||[];}catch{}
+     asset={id:row.id,name:row.name,description:row.prompt,category:row.category,kind:row.kind,formats,files:[],preview:{},licence:row.license,tags,displayColor:row.display_color,model:row.model};
+     grouped.set(row.id,asset);
+    }
+    if(row.format){
+     const format=row.format.toUpperCase(),fileUrl="/api/store/file/"+encodeURIComponent(row.id)+"/"+format;
+     asset.files.push({format,url:fileUrl,sizeBytes:row.size_bytes??0,role:format==="GLB"?"primary":"source"});
+     if(format==="GLB")asset.preview.modelUrl=fileUrl;
+    }
+   }
+   return json({assets:[...grouped.values()],total:grouped.size,source:"cloudflare-d1-and-r2"});
+  }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
+ }
+ if(isStoreFileRoute&&request.method==="GET"){
+  if(!env.ASSET_BUCKET)return json({error:"Store asset storage is being configured."},503);
+  try{
+   const row=await env.DB.prepare("SELECT a.name,f.storage_key,f.mime_type FROM asset_catalogue a JOIN store_asset_files f ON f.asset_id=a.id WHERE a.id=? AND a.owner_id='legacy-shared' AND a.published=1 AND f.format=?").bind(storeFileId,storeFileFormat).first<{name:string;storage_key:string;mime_type:string}>();
+   if(!row)return json({error:"This Store file is not published."},404);
+   const object=await env.ASSET_BUCKET.get(row.storage_key);if(!object)return json({error:"The published file is not in storage yet."},404);
+   const safeName=row.name.replace(/[\\r\\n"]/g,"_").slice(0,120)+"."+storeFileFormat.toLowerCase();
+   return new Response(object.body,{headers:{"content-type":object.httpMetadata?.contentType??row.mime_type,"content-disposition":"inline; filename*=UTF-8''"+encodeURIComponent(safeName),"cache-control":"public, max-age=3600","x-content-type-options":"nosniff"}});
+  }catch{return json({error:"Could not read this Store file."},503);}
+ }
+ if(isStoreLibraryRoute&&request.method==="GET"){
+  try{
+   const rows=await env.DB.prepare("SELECT l.asset_id,l.added_at,a.name,a.asset_type,a.prompt,a.category,a.kind,a.formats_json,a.display_color,a.license,a.tags_json FROM store_library_items l JOIN asset_catalogue a ON a.id=l.asset_id WHERE l.owner_id=? ORDER BY l.added_at DESC").bind(userSubject).all<{asset_id:string;added_at:string;name:string;asset_type:string;prompt:string;category:string;kind:string;formats_json:string;display_color:string;license:string;tags_json:string}>();
+   return json({items:(rows.results??[]).map(row=>({id:row.asset_id,addedAt:row.added_at,name:row.name,assetType:row.asset_type,description:row.prompt,category:row.category,kind:row.kind,formats:JSON.parse(row.formats_json||"[]"),displayColor:row.display_color,licence:row.license,tags:JSON.parse(row.tags_json||"[]")}))});
+  }catch{return json({error:"My Library could not be loaded."},503);}
+ }
+ if(isStoreLibraryRoute&&request.method==="POST"){
+  let body:{assetId?:string};try{body=await request.json();}catch{return json({error:"Send a valid asset ID."},400);}
+  const id=(body.assetId??"").trim();if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))return json({error:"A valid asset ID is required."},400);
+  try{
+   const asset=await env.DB.prepare("SELECT id FROM asset_catalogue WHERE id=? AND (published=1 OR owner_id=?)").bind(id,userSubject).first<{id:string}>();
+   if(!asset)return json({error:"This asset is not available to add to your library."},404);
+   const addedAt=now();
+   await env.DB.prepare("INSERT OR IGNORE INTO store_library_items (owner_id,asset_id,added_at) VALUES (?,?,?)").bind(userSubject,id,addedAt).run();
+   return json({saved:true,id,addedAt});
+  }catch{return json({error:"Could not save this asset to My Library."},503);}
+ }
+ if(isStoreLibraryRoute&&request.method==="DELETE"){
+  if(!storeLibraryAssetId)return json({error:"An asset ID is required."},400);
+  try{
+   await env.DB.prepare("DELETE FROM store_library_items WHERE owner_id=? AND asset_id=?").bind(userSubject,storeLibraryAssetId).run();
+   return json({removed:true,id:storeLibraryAssetId});
+  }catch{return json({error:"Could not remove this asset from My Library."},503);}
+ }
  if(url.pathname==="/api/assets"&&request.method==="GET"){
   try{
    const rawLimit=Number(url.searchParams.get("limit")??24),limit=Math.max(1,Math.min(50,Number.isFinite(rawLimit)?Math.floor(rawLimit):24));
