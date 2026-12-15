@@ -44,7 +44,7 @@ def add_part(part):
     bsdf.inputs["Roughness"].default_value = float(part.get("roughness", .55))
     obj.data.materials.append(mat)
     bevel = obj.modifiers.new("Production edge bevel", "BEVEL")
-    bevel.width = .025
+    bevel.width = min(.025, max(.001, min(obj.scale) * .15))
     bevel.segments = 3
     obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return obj
