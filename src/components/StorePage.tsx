@@ -1,25 +1,18 @@
 import { useMemo, useState } from "react";
 import AssetPreviewEngine from "./AssetPreviewEngine";
+import { storeAssetRegistry } from "../store/asset-registry";
 
 type Category = "All assets" | "Loot & props" | "Dungeon architecture";
 const categories: Category[] = ["All assets","Loot & props","Dungeon architecture"];
-const assets = [
- {id:"01_gold_coin",name:"Gold Coin",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"CURRENCY",description:"A raised-edge gold collectible coin for RPG rewards and treasure piles.",color:"Gold"},
- {id:"02_silver_coin",name:"Silver Coin",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"CURRENCY",description:"A silver collectible coin with a raised inset face and metallic rim.",color:"Silver"},
- {id:"03_ruby_gem",name:"Ruby Gem",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"GEMSTONE",description:"A faceted red gemstone for loot drops, crafting and inventory icons.",color:"Ruby"},
- {id:"04_emerald_gem",name:"Emerald Gem",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"GEMSTONE",description:"A vivid green faceted gemstone for treasure and crafting systems.",color:"Emerald"},
- {id:"05_sapphire_gem",name:"Sapphire Gem",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"GEMSTONE",description:"A blue faceted gemstone designed for collectible loot.",color:"Sapphire"},
- {id:"06_wooden_crate",name:"Wooden Crate",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"STORAGE",description:"A timber crate with reinforced corner rails for dungeon and village scenes.",color:"Wood"},
- {id:"07_wooden_barrel",name:"Wooden Barrel",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"STORAGE",description:"A banded wooden barrel for taverns, cellars and environment dressing.",color:"Wood"},
- {id:"08_treasure_chest",name:"Treasure Chest",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"TREASURE",description:"A reinforced treasure chest with gold bands and a front latch.",color:"Wood & gold"},
- {id:"09_health_potion",name:"Health Potion",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"CONSUMABLE",description:"A red potion bottle with rounded body, narrow neck and cork stopper.",color:"Red"},
- {id:"10_mana_potion",name:"Mana Potion",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"CONSUMABLE",description:"A blue potion bottle for magic and mana inventory systems.",color:"Blue"},
- {id:"11_stone_pillar",name:"Stone Pillar",type:"Dungeon architecture",format:"3D model · GLB / OBJ",tag:"ARCHITECTURE",description:"A classical stone pillar with square base and capital.",color:"Stone"},
- {id:"12_dungeon_floor_spikes",name:"Dungeon Floor Spikes",type:"Dungeon architecture",format:"3D model · GLB / OBJ",tag:"DUNGEON PROP",description:"A stylised floor hazard prop with stone spikes on a metal plate.",color:"Stone & iron"},
- {id:"13_wall_torch",name:"Wall Torch",type:"Dungeon architecture",format:"3D model · GLB / OBJ",tag:"LIGHTING PROP",description:"A wall-mounted wooden torch with metal bracket and a stylised flame.",color:"Wood & fire"},
- {id:"14_gold_ingot",name:"Gold Ingot",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"TREASURE",description:"A stackable gold ingot with a stepped top surface.",color:"Gold"},
- {id:"15_ancient_scroll",name:"Ancient Scroll",type:"Loot & props",format:"3D model · GLB / OBJ",tag:"DOCUMENT",description:"An ancient parchment scroll with wooden end rollers and markings.",color:"Parchment"}
-];
+const assets = storeAssetRegistry.map(asset => ({
+ id: asset.id,
+ name: asset.name,
+ type: asset.category,
+ format: asset.files.length ? asset.formats.join(" / ") : "3D preview · GLB / OBJ pending",
+ tag: asset.tags[0] ?? "ASSET",
+ description: asset.description,
+ color: asset.displayColor ?? "Unspecified",
+}));
 type Asset = typeof assets[number];
 
 export default function StorePage() {
