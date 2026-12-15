@@ -39,9 +39,6 @@ export default function StorePage() {
  const [notice,setNotice]=useState("");
  const [loading,setLoading]=useState(true);
  const [busyId,setBusyId]=useState("");
- const [blenderPrompt,setBlenderPrompt]=useState("Create a premium fantasy RPG gold coin with a raised crest, detailed milled edge, recessed engraving and polished metallic finish. Make it production-ready for a game inventory.");
- const [blenderJob,setBlenderJob]=useState<{id:string;status:string;assetName?:string;error?:string}|null>(null);
- const [blenderBusy,setBlenderBusy]=useState(false);
  const categories=useMemo(()=>["All assets",...Array.from(new Set(assets.map(a=>a.type))).sort()],[assets]);
  const filtered=useMemo(()=>assets.filter(a=>(category==="All assets"||a.type===category)&&(a.name+" "+a.type+" "+a.description+" "+a.tag).toLowerCase().includes(query.trim().toLowerCase())),[assets,category,query]);
  const libraryIds=useMemo(()=>new Set(library.map(item=>item.id)),[library]);
@@ -89,34 +86,6 @@ export default function StorePage() {
   }catch(error){setNotice(error instanceof Error?error.message:"Could not remove this asset.");}
  };
 
- const startBlenderProduction=async()=>{
-  setBlenderBusy(true);
-  try{
-   const response=await fetch("/api/blender/jobs",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({assetId:"01_gold_coin",prompt:blenderPrompt})});
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error??"Could not queue Blender production.");
-   setBlenderJob(data.job);
-   setNotice("Production brief accepted. The remote Blender worker will create the actual asset when it claims the job.");
-  }catch(error){setNotice(error instanceof Error?error.message:"Blender production could not be started.");}
-  finally{setBlenderBusy(false);}
- };
- const checkBlenderProduction=async()=>{
-  if(!blenderJob)return;
-  setBlenderBusy(true);
-  try{
-   const response=await fetch("/api/blender/jobs/"+encodeURIComponent(blenderJob.id),{credentials:"same-origin"});
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error??"Could not read Blender job status.");
-   setBlenderJob(data.job);
-   if(data.job.status==="completed"){
-    const catalogue=await fetch("/api/store/assets");
-    if(catalogue.ok){const result=await catalogue.json();if(Array.isArray(result.assets))setAssets(result.assets.map(toAsset));}
-    setNotice("Blender production completed and the asset files are published in the Store.");
-   }else if(data.job.status==="failed")setNotice(data.job.error??"Blender production failed.");
-  }catch(error){setNotice(error instanceof Error?error.message:"Could not refresh Blender production status.");}
-  finally{setBlenderBusy(false);}
- };
-
  const previewDescriptor=(asset:Asset):AssetPreviewDescriptor=>({
   id:asset.id,name:asset.name,kind:asset.kind,files:asset.files,preview:asset.preview,
   modelId:asset.id
@@ -133,14 +102,10 @@ export default function StorePage() {
    <div className="store-search-wrap"><span>⌕</span><input aria-label="Search assets" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search the catalogue..."/></div>
   </div>
   <section className="store-blender-production">
-   <div className="store-blender-copy"><span className="store-kicker">NEXUS AI × BLENDER</span><h3>Production workshop</h3><p>I design the asset brief and direct the scene. A remote Blender engine creates the actual 3D model, render and export files. First up: Phase 1 — Gold Coin.</p></div>
-   <label htmlFor="blender-production-brief">Production brief</label>
-   <textarea id="blender-production-brief" value={blenderPrompt} onChange={event=>setBlenderPrompt(event.target.value)} maxLength={1200} rows={3}/>
-   <div className="store-blender-actions"><button className="store-cta" onClick={startBlenderProduction} disabled={blenderBusy||blenderPrompt.trim().length<12}>{blenderBusy?"Working…":"Send to Blender production"} <span>↗</span></button>
-    {blenderJob&&<button className="store-blender-check" onClick={checkBlenderProduction} disabled={blenderBusy}>Check job</button>}
-   </div>
-   {blenderJob&&<div className="store-blender-job"><b>{blenderJob.assetName??"Gold Coin"} · {blenderJob.status.toUpperCase()}</b><span>Job {blenderJob.id}</span>{blenderJob.error&&<p>{blenderJob.error}</p>}</div>}
-   <small>Production requires the remote Blender worker and Cloudflare R2 to be configured. The Store will only show downloadable files after real Blender exports are uploaded.</small>
+   <div className="store-blender-copy"><span className="store-kicker">NEXUS AI × BLENDER 5.0.1</span><h3>Production workshop</h3><p>Real Blender scenes are built in the cloud, exported and published into this permanent Store catalogue. The first Phase 1 production asset is ready to inspect.</p></div>
+   <div className="store-blender-job"><b>PHASE 1 · ASSET 01 — GOLD COIN</b><span>Blender scene · GLB · OBJ · BLEND · PNG preview</span></div>
+   <div className="store-blender-actions"><a className="store-cta" href="/store-assets/phase-1/01_gold_coin/asset.glb" download>Download Gold Coin GLB <span>↓</span></a></div>
+   <small>Each asset is generated by the Blender scene engine and published as a real downloadable file—not a procedural placeholder.</small>
   </section>
   <div className="store-account-bar"><span>{library.length} saved in this session view</span><button onClick={loadLibrary}>My Library <span>↗</span></button></div>
   <nav className="store-category-strip" aria-label="Asset categories">{categories.map(c=><button key={c} className={category===c?"active":""} onClick={()=>setCategory(c)}>{c}</button>)}</nav>
@@ -158,7 +123,7 @@ export default function StorePage() {
     <dl><div><dt>Category</dt><dd>{selected.type}</dd></div><div><dt>Available formats</dt><dd>{selected.files.length?selected.files.map(file=>file.format).join(" · "):"Preview only — files not uploaded yet"}</dd></div><div><dt>Colour / finish</dt><dd>{selected.color}</dd></div><div><dt>Licence</dt><dd>{selected.licence}</dd></div></dl>
     {selected.files.length>0&&<div className="store-downloads">{selected.files.map(file=><a key={file.format} href={file.url} download>{file.format} <span>↓</span></a>)}</div>}
     <button className="store-cta" disabled={busyId===selected.id||libraryIds.has(selected.id)} onClick={()=>addToLibrary(selected)}>{libraryIds.has(selected.id)?"Saved to My Library":busyId===selected.id?"Saving…":"Add to My Library"} <span>↗</span></button>
-    <small>My Library is saved to your signed-in account. Download links appear when the publisher's binary files are present in R2.</small>
+    <small>My Library is saved to your signed-in account. Download links appear when the publisher's binary files are published in the Store.</small>
    </div>
   </section></div>}
   {libraryOpen&&<div className="store-modal-backdrop" role="presentation" onClick={()=>setLibraryOpen(false)}><section className="store-library-modal" role="dialog" aria-modal="true" aria-labelledby="store-library-title" onClick={e=>e.stopPropagation()}>
