@@ -36,7 +36,7 @@
 .store-blender-copy h3{margin:5px 0 7px;font-size:22px}
 .store-blender-copy p{max-width:720px;margin:0;color:#aab8b0;font-size:13px;line-height:1.65}
 .store-blender-production label{font-size:12px;font-weight:700;color:#d8e7dc}
-.store-blender-production textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:82px;border:1px solid rgba(151,199,171,.25);border-radius:10px;padding:12px;background:#0c1414;color:#e9f0eb;font:13px/1.6 inherit}
+.store-blender-production textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:82px;border:1px solid rgba(151,199,171,.25);border-radius:10px;padding:12px;background:#0c1414;color:#e9f0eb;font:inherit;font-size:13px;line-height:1.6}
 .store-blender-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .store-blender-check{border:1px solid rgba(151,199,171,.35);border-radius:8px;padding:10px 14px;background:#172421;color:#d9f0df;font-weight:700;cursor:pointer}
 .store-blender-check:disabled,.store-blender-actions .store-cta:disabled{opacity:.55;cursor:not-allowed}
