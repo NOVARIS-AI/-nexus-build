@@ -144,7 +144,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
   if(url.pathname==="/api/internal/blender/jobs/complete"&&request.method==="POST"){
    let body:any;try{body=await request.json();}catch{return json({error:"Invalid completion payload."},400);}
    const id=typeof body.jobId==="string"?body.jobId:"";
-   const job=await env.DB.prepare("SELECT id,owner_id,asset_id,plan_json FROM blender_production_jobs WHERE id=? AND status='running'").bind(id).first<{id:string;owner_id:string;asset_id:string;plan_json:string}>();
+   const job=await env.DB.prepare("SELECT id,owner_id,asset_id,plan_json,prompt FROM blender_production_jobs WHERE id=? AND status='running'").bind(id).first<{id:string;owner_id:string;asset_id:string;plan_json:string;prompt:string}>();
    if(!job)return json({error:"Running job not found."},404);
    if(body.status==="failed"){
     const message=String(body.error??"Blender production failed.").slice(0,800);
