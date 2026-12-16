@@ -254,17 +254,19 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     }
    }
    const assets=[...grouped.values()];
-   const goldCoin=grouped.get("01_gold_coin");
-   if(goldCoin&&!goldCoin.files.length){
-    const root="/store-assets/phase-1/01_gold_coin/";
-    goldCoin.formats=["GLB","OBJ"];
-    goldCoin.files=[
-     {format:"GLB",url:root+"asset.glb",sizeBytes:0,role:"primary"},
-     {format:"OBJ",url:root+"asset.obj",sizeBytes:0,role:"source"}
-    ];
-    goldCoin.preview.modelUrl=root+"asset.glb";
-    goldCoin.preview.imageUrl=root+"preview.png";
-    goldCoin.preview.referenceUrl=root+"reference.svg";
+   for(const id of ["01_gold_coin","02_silver_coin","03_ruby_gem"]){
+    const coin=grouped.get(id);
+    if(coin&&!coin.files.length){
+     const root="/store-assets/phase-1/"+id+"/";
+     coin.formats=["GLB","OBJ"];
+     coin.files=[
+      {format:"GLB",url:root+"asset.glb",sizeBytes:0,role:"primary"},
+      {format:"OBJ",url:root+"asset.obj",sizeBytes:0,role:"source"}
+     ];
+     coin.preview.modelUrl=root+"asset.glb";
+     coin.preview.imageUrl=root+"preview.png";
+     coin.preview.referenceUrl=root+"reference.svg";
+    }
    }
    return json({assets,total:grouped.size,source:"cloudflare-d1-and-published-blender-assets",storage:storageProvider(env)});
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
