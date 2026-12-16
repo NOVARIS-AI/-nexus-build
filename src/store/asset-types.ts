@@ -16,7 +16,7 @@ export type StoreAssetRecord = {
   tags: string[];
   formats: string[];
   files: StoreAssetFile[];
-  preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string };
+  preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string; referenceUrl?: string };
   licence: string;
   version: number;
   published: boolean;
@@ -29,5 +29,5 @@ export type AssetPreviewDescriptor = Pick<StoreAssetRecord, "id" | "name" | "kin
   src?: string;
   posterUrl?: string;
   text?: string;
-  preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string };
+  preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string; referenceUrl?: string };
 };
