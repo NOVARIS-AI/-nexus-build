@@ -75,3 +75,12 @@
 @media(max-width:900px){.store-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.store-promo{height:340px}}
 @media(max-width:600px){.store-promo{height:330px;min-height:330px;border-radius:12px}.store-promo-shade{background:linear-gradient(90deg,rgba(7,13,17,.92),rgba(8,15,19,.55)),linear-gradient(0deg,rgba(5,10,13,.45),transparent 60%)}.store-promo-copy{left:20px;right:18px}.store-promo-copy h2{font-size:39px}.store-promo-copy p{font-size:11px;max-width:320px}.store-promo-caption{right:12px;bottom:12px;font-size:7px;gap:8px}.store-toolbar{align-items:stretch;flex-direction:column;margin-top:23px}.store-search-wrap{width:100%}.store-grid{grid-template-columns:1fr 1fr;gap:8px}.store-card-art{height:116px}.store-art-symbol{font-size:48px}.store-card-body{padding:10px}.store-card-title-row{display:block}.store-free{display:inline-block;margin-top:7px}.store-card-body>p{font-size:9px;min-height:55px}.store-card-footer{align-items:flex-start;flex-direction:column;gap:7px}.store-bottom-callout{align-items:flex-start;flex-direction:column;padding:15px}.store-bottom-callout>button{width:100%}.store-detail-modal{padding:21px}.store-detail-modal dl{grid-template-columns:1fr}.store-tray{bottom:8px}.store-notice{right:12px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){.store-card{transition:none}}
+
+/* Phase 1 production reference boards */
+.store-reference-board{margin:18px 0 0;padding:14px;border:1px solid #34434f;border-radius:12px;background:#111820}
+.store-reference-board>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.store-reference-board .store-kicker{margin:0}
+.store-reference-board b{color:#e8edf3;font-size:13px}
+.store-reference-board a{margin-left:auto;color:#d6b56b;font-size:11px;text-decoration:none}
+.store-reference-board img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #35414e;background:#151b23}
+@media(max-width:600px){.store-reference-board{padding:10px}.store-reference-board>div{gap:7px}.store-reference-board a{margin-left:0}}
