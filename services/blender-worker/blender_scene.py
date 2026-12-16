@@ -19,6 +19,31 @@ def add_part(part):
         bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=.5, depth=1, location=pos)
     elif shape == "torus":
         bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=12, location=pos)
+    elif shape == "gem":
+        # Octagonal brilliant cut: table, crown facets, girdle and pointed pavilion.
+        ring = 8
+        verts = [(0, 0, .34)]
+        verts += [(0.19 * math.cos(2*math.pi*i/ring), 0.19 * math.sin(2*math.pi*i/ring), .34) for i in range(ring)]
+        verts += [(0.48 * math.cos(2*math.pi*i/ring), 0.48 * math.sin(2*math.pi*i/ring), .10) for i in range(ring)]
+        verts += [(0.44 * math.cos(2*math.pi*i/ring), 0.44 * math.sin(2*math.pi*i/ring), .015) for i in range(ring)]
+        verts += [(0, 0, -.42)]
+        faces = [tuple(range(1, ring+1))]
+        for i in range(ring):
+            j = (i+1) % ring
+            faces.append((1+i, 1+ring+i, 1+ring+j, 1+j))
+        for i in range(ring):
+            j = (i+1) % ring
+            faces.append((1+ring+i, 1+2*ring+i, 1+2*ring+j, 1+ring+j))
+        tip = len(verts)-1
+        for i in range(ring):
+            j = (i+1) % ring
+            faces.append((1+2*ring+i, tip, 1+2*ring+j))
+        mesh = bpy.data.meshes.new("Octagonal brilliant-cut gemstone mesh")
+        mesh.from_pydata(verts, [], faces)
+        mesh.update()
+        obj = bpy.data.objects.new("Octagonal brilliant-cut gemstone", mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.location = pos
     elif shape == "text":
         bpy.ops.object.text_add(location=pos)
         text_obj = bpy.context.object
@@ -43,6 +68,20 @@ def add_part(part):
     bsdf.inputs["Metallic"].default_value = float(part.get("metallic", .0))
     bsdf.inputs["Roughness"].default_value = float(part.get("roughness", .55))
     obj.data.materials.append(mat)
+    if shape == "gem":
+        # Slightly varied red facet tones make the cut readable in the studio render.
+        for hex_color in ("#F45B78", "#D92D55", "#A9163A", "#7E102E"):
+            rgb_facet = tuple(int(hex_color[i:i+2], 16) / 255 for i in (1, 3, 5))
+            facet = bpy.data.materials.new("Ruby facet " + hex_color)
+            facet.diffuse_color = (*rgb_facet, 1)
+            facet.use_nodes = True
+            facet_bsdf = facet.node_tree.nodes.get("Principled BSDF")
+            facet_bsdf.inputs["Base Color"].default_value = (*rgb_facet, 1)
+            facet_bsdf.inputs["Metallic"].default_value = 0.0
+            facet_bsdf.inputs["Roughness"].default_value = .19
+            obj.data.materials.append(facet)
+        for index, polygon in enumerate(obj.data.polygons):
+            polygon.material_index = 1 + (index % 4)
     bevel = obj.modifiers.new("Production edge bevel", "BEVEL")
     bevel.width = min(.025, max(.001, min(obj.scale) * .15))
     bevel.segments = 3
