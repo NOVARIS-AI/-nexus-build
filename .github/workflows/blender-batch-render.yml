@@ -40,36 +40,43 @@ jobs:
       - name: Verify Blender runtime
         if: steps.changes.outputs.render == 'true'
         run: blender --background --factory-startup --python-expr "import bpy, numpy; print('NEXUS Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
-      - name: Render Phase 1 Gold Coin
+      - name: Render all Phase 1 Blender production plans
         if: steps.changes.outputs.render == 'true'
         run: |
-          out="public/store-assets/phase-1/01_gold_coin"
-          mkdir -p "$out"
-          blender --background --factory-startup --python services/blender-worker/blender_scene.py -- services/blender-worker/batch-plans/01_gold_coin.json "$out"
-          test -s "$out/asset.glb"
-          test -s "$out/asset.obj"
-          test -s "$out/asset.blend"
-          test -s "$out/preview.png"
-          python3 - <<'PY'
+          shopt -s nullglob
+          plans=(services/blender-worker/batch-plans/*.json)
+          test "${#plans[@]}" -gt 0
+          for plan in "${plans[@]}"; do
+            id="$(basename "$plan" .json)"
+            out="public/store-assets/phase-1/$id"
+            mkdir -p "$out"
+            echo "Rendering $id"
+            blender --background --factory-startup --python services/blender-worker/blender_scene.py -- "$plan" "$out"
+            for artifact in asset.glb asset.obj asset.blend preview.png; do
+              test -s "$out/$artifact"
+            done
+            python3 - "$out" <<'PY'
+          import sys
           from pathlib import Path
-          root=Path("public/store-assets/phase-1/01_gold_coin")
+          root=Path(sys.argv[1])
           glb=(root/"asset.glb").read_bytes()
           png=(root/"preview.png").read_bytes()
-          assert glb[:4] == b"glTF", "GLB header validation failed"
-          assert png[:8] == b"\x89PNG\r\n\x1a\n", "PNG header validation failed"
+          assert glb[:4] == b"glTF", f"{root}: invalid GLB header"
+          assert png[:8] == b"\x89PNG\r\n\x1a\n", f"{root}: invalid PNG header"
           for name in ("asset.glb","asset.obj","asset.blend","preview.png"):
-              print(name, (root/name).stat().st_size, "bytes")
+              print(root.name, name, (root/name).stat().st_size, "bytes")
           PY
+          done
       - name: Commit generated Blender exports
         if: steps.changes.outputs.render == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/store-assets/phase-1/01_gold_coin/
+          git add public/store-assets/phase-1/
           if git diff --cached --quiet; then
             echo "No new Blender exports to commit."
           else
-            git commit -m "Add Blender production exports for Gold Coin"
+            git commit -m "Add Blender production exports for Phase 1 assets"
             git push origin HEAD:main
           fi
       - name: Build and deploy published Store assets
@@ -81,24 +88,29 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Verify the published Gold Coin model and Store catalogue
+      - name: Verify published Phase 1 models
         if: steps.changes.outputs.render == 'true'
         run: |
-          root="https://nexus-build.schoolershubit5.workers.dev/store-assets/phase-1/01_gold_coin"
-          curl -fsS "$root/asset.glb" -o /tmp/gold-coin.glb
-          curl -fsS "$root/asset.obj" -o /tmp/gold-coin.obj
-          curl -fsS "$root/asset.blend" -o /tmp/gold-coin.blend
-          curl -fsS "$root/preview.png" -o /tmp/gold-coin-preview.png
-          python3 - <<'PY'
+          for plan in services/blender-worker/batch-plans/*.json; do
+            id="$(basename "$plan" .json)"
+            root="https://nexus-build.schoolershubit5.workers.dev/store-assets/phase-1/$id"
+            mkdir -p "/tmp/$id"
+            for artifact in asset.glb asset.obj asset.blend preview.png; do
+              curl -fsS "$root/$artifact" -o "/tmp/$id/$artifact"
+            done
+            python3 - "$id" <<'PY'
+          import sys
           from pathlib import Path
-          glb=Path("/tmp/gold-coin.glb").read_bytes()
-          obj=Path("/tmp/gold-coin.obj").read_text(errors="replace")
-          blend=Path("/tmp/gold-coin.blend").read_bytes()
-          png=Path("/tmp/gold-coin-preview.png").read_bytes()
+          root=Path("/tmp")/sys.argv[1]
+          glb=(root/"asset.glb").read_bytes()
+          obj=(root/"asset.obj").read_text(errors="replace")
+          blend=(root/"asset.blend").read_bytes()
+          png=(root/"preview.png").read_bytes()
           assert glb[:4] == b"glTF", "Published GLB is invalid"
           assert "v " in obj and "f " in obj, "Published OBJ is invalid"
           assert len(blend) > 100_000, "Published BLEND file is unexpectedly small"
           assert png[:8] == b"\x89PNG\r\n\x1a\n", "Published preview PNG is invalid"
-          for name, data in (("GLB",glb),("OBJ",obj),("BLEND",blend),("PNG",png)):
-              print("Published",name,len(data),"bytes")
+          for name,data in (("GLB",glb),("OBJ",obj.encode()),("BLEND",blend),("PNG",png)):
+              print("Published",sys.argv[1],name,len(data),"bytes")
           PY
+          done
