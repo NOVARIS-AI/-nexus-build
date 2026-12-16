@@ -6,14 +6,14 @@ import type { AssetPreviewDescriptor, StoreAssetFile, StoreAssetKind } from "../
 type Asset = {
  id: string; name: string; type: string; format: string; tag: string; description: string; color: string;
  kind: StoreAssetKind; formats: string[]; files: StoreAssetFile[];
- preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string }; licence: string;
+ preview?: { imageUrl?: string; modelUrl?: string; posterUrl?: string; referenceUrl?: string }; licence: string;
 };
 type LibraryItem = { id: string; name: string; description: string; category: string; formats: string[]; addedAt: string };
 const fallbackAssets: Asset[] = storeAssetRegistry.map(asset => ({
  id: asset.id, name: asset.name, type: asset.category,
  format: asset.files.length ? asset.formats.join(" / ") : "Interactive preview · files pending",
  tag: asset.tags[0] ?? "ASSET", description: asset.description, color: asset.displayColor ?? "Unspecified",
- kind: asset.kind, formats: asset.formats, files: asset.files, preview: asset.preview, licence: asset.licence
+ kind: asset.kind, formats: asset.formats, files: asset.files, preview: { ...asset.preview, referenceUrl: asset.preview?.referenceUrl ?? `/store-assets/phase-1/${asset.id}/reference.svg` }, licence: asset.licence
 }));
 
 function toAsset(raw: any): Asset {
@@ -118,7 +118,7 @@ export default function StorePage() {
   </section>
   {notice&&<div className="store-notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss">×</button></div>}
   {selected&&<div className="store-modal-backdrop" role="presentation" onClick={()=>setSelected(null)}><section className="store-detail-modal store-3d-detail" role="dialog" aria-modal="true" aria-labelledby="store-detail-title" onClick={e=>e.stopPropagation()}>
-   <button className="store-modal-close" onClick={()=>setSelected(null)} aria-label="Close">×</button><div className="store-detail-viewer"><AssetPreviewEngine asset={previewDescriptor(selected)}/></div>
+   <button className="store-modal-close" onClick={()=>setSelected(null)} aria-label="Close">×</button><div className="store-detail-viewer"><AssetPreviewEngine asset={previewDescriptor(selected)}/>{selected.preview?.referenceUrl&&<section className="store-reference-board"><div><span className="store-kicker">PRODUCTION REFERENCE</span><b>Design guide · {selected.name}</b><a href={selected.preview.referenceUrl} target="_blank" rel="noreferrer">Open full reference ↗</a></div><img src={selected.preview.referenceUrl} alt={`${selected.name} visual production reference`} loading="lazy"/></section>}</div>
    <div className="store-detail-copy"><span className="store-kicker">{selected.tag} · NEXUS STORE</span><h3 id="store-detail-title">{selected.name}</h3><p>{selected.description}</p>
     <dl><div><dt>Category</dt><dd>{selected.type}</dd></div><div><dt>Available formats</dt><dd>{selected.files.length?selected.files.map(file=>file.format).join(" · "):"Preview only — files not uploaded yet"}</dd></div><div><dt>Colour / finish</dt><dd>{selected.color}</dd></div><div><dt>Licence</dt><dd>{selected.licence}</dd></div></dl>
     {selected.files.length>0&&<div className="store-downloads">{selected.files.map(file=><a key={file.format} href={file.url} download>{file.format} <span>↓</span></a>)}</div>}

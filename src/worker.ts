@@ -229,12 +229,12 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
  if(url.pathname==="/api/store/assets"&&request.method==="GET"){
   try{
    const rows=await env.DB.prepare("SELECT a.id,a.name,a.prompt,a.category,a.kind,a.formats_json,a.display_color,a.license,a.tags_json,a.model,a.published,f.format,f.mime_type,f.size_bytes FROM asset_catalogue a LEFT JOIN store_asset_files f ON f.asset_id=a.id WHERE a.owner_id='legacy-shared' AND a.published=1 ORDER BY a.category,a.name").all<{id:string;name:string;prompt:string;category:string;kind:string;formats_json:string;display_color:string;license:string;tags_json:string;model:string;published:number;format:string|null;mime_type:string|null;size_bytes:number|null}>();
-   const grouped=new Map<string,{id:string;name:string;description:string;category:string;kind:string;formats:string[];files:{format:string;url:string;sizeBytes:number;role:string}[];preview:{modelUrl?:string;imageUrl?:string};licence:string;tags:string[];displayColor:string;model:string}>();
+   const grouped=new Map<string,{id:string;name:string;description:string;category:string;kind:string;formats:string[];files:{format:string;url:string;sizeBytes:number;role:string}[];preview:{modelUrl?:string;imageUrl?:string;referenceUrl?:string};licence:string;tags:string[];displayColor:string;model:string}>();
    for(const row of rows.results??[]){
     let asset=grouped.get(row.id);
     if(!asset){
      let formats:string[]=[],tags:string[]=[];try{formats=JSON.parse(row.formats_json)||[];}catch{}try{tags=JSON.parse(row.tags_json)||[];}catch{}
-     asset={id:row.id,name:row.name,description:row.prompt,category:row.category,kind:row.kind,formats,files:[],preview:{},licence:row.license,tags,displayColor:row.display_color,model:row.model};
+     asset={id:row.id,name:row.name,description:row.prompt,category:row.category,kind:row.kind,formats,files:[],preview:{referenceUrl:"/store-assets/phase-1/"+encodeURIComponent(row.id)+"/reference.svg"},licence:row.license,tags,displayColor:row.display_color,model:row.model};
      grouped.set(row.id,asset);
     }
     if(row.format&&storageAvailable(env)){
@@ -264,6 +264,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     ];
     goldCoin.preview.modelUrl=root+"asset.glb";
     goldCoin.preview.imageUrl=root+"preview.png";
+    goldCoin.preview.referenceUrl=root+"reference.svg";
    }
    return json({assets,total:grouped.size,source:"cloudflare-d1-and-published-blender-assets",storage:storageProvider(env)});
   }catch{return json({error:"The Store catalogue is temporarily unavailable."},503);}
