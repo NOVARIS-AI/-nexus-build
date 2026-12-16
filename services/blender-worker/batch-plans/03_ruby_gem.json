@@ -1,0 +1,23 @@
+{
+  "name": "Ruby Gem",
+  "description": "An octagonal brilliant-cut ruby with a broad table, crisp crown facets, a narrow girdle and a pointed pavilion, finished in layered ruby reds.",
+  "parts": [
+    {
+      "name": "Octagonal brilliant-cut ruby body",
+      "shape": "gem",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#C51F46",
+      "metallic": 0,
+      "roughness": 0.19
+    }
+  ]
+}
