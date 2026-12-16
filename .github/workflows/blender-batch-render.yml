@@ -55,7 +55,7 @@ jobs:
             for artifact in asset.glb asset.obj asset.blend preview.png; do
               test -s "$out/$artifact"
             done
-            python3 - "$out" <<'PY'
+          python3 - "$out" <<'PY'
           import sys
           from pathlib import Path
           root=Path(sys.argv[1])
@@ -98,7 +98,7 @@ jobs:
             for artifact in asset.glb asset.obj asset.blend preview.png; do
               curl -fsS "$root/$artifact" -o "/tmp/$id/$artifact"
             done
-            python3 - "$id" <<'PY'
+          python3 - "$id" <<'PY'
           import sys
           from pathlib import Path
           root=Path("/tmp")/sys.argv[1]
