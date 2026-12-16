@@ -254,7 +254,7 @@ export default { async fetch(request:Request,env:Env):Promise<Response>{
     }
    }
    const assets=[...grouped.values()];
-   for(const id of ["01_gold_coin","02_silver_coin"]){
+   for(const id of ["01_gold_coin","02_silver_coin","03_ruby_gem"]){
     const coin=grouped.get(id);
     if(coin&&!coin.files.length){
      const root="/store-assets/phase-1/"+id+"/";
