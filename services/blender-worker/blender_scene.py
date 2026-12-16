@@ -94,7 +94,7 @@ def main():
     out = Path(args[1]); out.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
     parts = plan.get("parts", [])
-    if not 3 <= len(parts) <= 30: raise ValueError("A production scene must contain 3–30 parts")
+    if not 1 <= len(parts) <= 30: raise ValueError("A production scene must contain 1–30 parts")
     for part in parts: add_part(part)
     # Studio lighting and a neutral product-render setup.
     bpy.ops.object.camera_add(location=(5.4, -7.2, 5.1))
